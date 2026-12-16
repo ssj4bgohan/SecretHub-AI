@@ -222,46 +222,50 @@ function addCard(html) {
   return el;
 }
 
+
+function iosAlert(title, text, buttons) {
+  const overlay = document.getElementById('iosOverlay');
+  const box = document.getElementById('iosAlert');
+  box.innerHTML = `<div class="body"><h3>${title}</h3><p>${text}</p></div>
+    <div class="btns">${buttons.map((b, i) =>
+      `<button data-i="${i}" class="${b.cls || ''}">${b.label}</button>`).join('')}</div>`;
+  overlay.classList.add('open');
+  box.querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => {
+    overlay.classList.remove('open');
+    buttons[Number(btn.dataset.i)].fn?.();
+  }));
+}
+
 // Pastas: pede pra colocar uma pasta
 async function askFolder() {
-  const card = addCard(`<div class="folder-card"><b>Adicionar pasta</b>
-    <div class="path">Escolha a pasta que a IA vai analisar, editar e organizar.</div>
-    <button class="gate-allow" style="padding:10px 18px;border-radius:11px;border:0;font-weight:600;cursor:pointer">Escolher pasta</button></div>`);
-  card.querySelector('button').addEventListener('click', async () => {
-    const res = await window.secrethub.pickFolder();
-    if (!res) return;
-    currentFolder = res.dir;
-    const items = res.entries.map((e) =>
-      `<li>${e.dir ? '📁' : '📄'} ${e.name.replace(/</g, '&lt;')}</li>`).join('');
-    card.innerHTML = `<div class="folder-card"><b>Pasta conectada</b>
-      <div class="path">${res.dir.replace(/</g, '&lt;')} · ${res.entries.length} itens</div>
-      <ul>${items || '<li>(vazia)</li>'}</ul></div>`;
-    document.getElementById('messages').scrollTop = 1e9;
-  });
+  iosAlert('Adicionar pasta',
+    'Escolha a pasta que a IA vai analisar, editar e organizar.',
+    [
+      { label: 'Escolher pasta', cls: 'bold', fn: async () => {
+          const res = await window.secrethub.pickFolder();
+          if (!res) return;
+          currentFolder = res.dir;
+          const items = res.entries.map((e) =>
+            `<li>${e.dir ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9a9a94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>'} ${e.name.replace(/</g, '&lt;')}</li>`).join('');
+          addCard(`<div class="folder-card"><b>Pasta conectada</b>
+            <div class="path">${res.dir.replace(/</g, '&lt;')} · ${res.entries.length} itens</div>
+            <ul>${items || '<li>(vazia)</li>'}</ul></div>`);
+        } },
+      { label: 'Cancelar' },
+    ]);
 }
 
 // Control: card iOS de sessão
 function askControlSession(then) {
   if (controlSession) return then();
-  const card = addCard(`<div class="ios-card">
-    <img src="assets/logo.png" alt="">
-    <h3>Permitir o Control nesta sessão?</h3>
-    <p>Aceitando a sessão toda, o Control pode agir no seu computador sem supervisão até você fechar o app.
-    Você fala pelo microfone, ele executa em segundo plano e responde digitando na sua tela.</p>
-    <div class="actions">
-      <button class="ios-allow">Aceitar sessão toda</button>
-      <button class="ios-once">Só desta vez</button>
-      <button class="ios-deny">Não permitir</button>
-    </div></div>`);
-  card.querySelector('.ios-allow').addEventListener('click', () => {
-    controlSession = true;
-    card.innerHTML = '<div class="ios-card"><h3>Sessão aceita</h3><p>O Control está ativo sem supervisão. Fale pelo microfone ou digite o que ele deve fazer.</p></div>';
-    then();
-  });
-  card.querySelector('.ios-once').addEventListener('click', () => { card.remove(); then(); });
-  card.querySelector('.ios-deny').addEventListener('click', () => {
-    card.innerHTML = '<div class="ios-card"><h3>Não permitido</h3><p>Nada foi feito no seu computador.</p></div>';
-  });
+  iosAlert('Permitir o Control nesta sessão?',
+    'Aceitando a sessão toda, o Control pode agir no seu computador sem supervisão até você fechar o app. ' +
+    'Você fala pelo microfone, ele executa em segundo plano e responde digitando na sua tela.',
+    [
+      { label: 'Aceitar sessão toda', cls: 'bold', fn: () => { controlSession = true; then(); } },
+      { label: 'Só desta vez', fn: () => then() },
+      { label: 'Não permitir', cls: 'destructive' },
+    ]);
 }
 
 function runControl(text) {
