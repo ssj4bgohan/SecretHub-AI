@@ -288,48 +288,9 @@ function runControl(text) {
 document.querySelectorAll('.mode-item').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.mode === 'Pastas' && !currentFolder) askFolder();
   if (b.dataset.mode === 'Control') askControlSession(() => {});
-  if (b.dataset.mode === 'MCP') addCard(`<div class="folder-card"><b>MCPs</b>
-    <div class="path">Conecte ferramentas como Roblox Studio e Blender. A ligação dos MCPs está sendo feita.</div></div>`);
+  if (b.dataset.mode === 'MCP') askMcp();
   if (b.dataset.mode === 'Git') askGit();
 }));
-
-// enviar no Control / Pastas
-const _submit2 = submit;
-submit = function () {
-  const mode = modeNow();
-  if (mode === 'Control' && input.value.trim()) {
-    const text = input.value.trim(); input.value = ''; refresh();
-    addMsg('user', text);
-    askControlSession(() => runControl(text));
-    return;
-  }
-  if (mode === 'Pastas' && input.value.trim() && !currentFolder) {
-    input.value = ''; refresh(); askFolder(); return;
-  }
-  _submit2();
-};
-
-// microfone: fala e o Control faz (Web Speech, quando disponível)
-const micBtn = document.getElementById('micBtn');
-micBtn.addEventListener('click', () => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    addCard('<div class="folder-card"><b>Microfone</b><div class="path">O reconhecimento de voz não está disponível neste app ainda. Digite o comando por enquanto.</div></div>');
-    return;
-  }
-  const rec = new SR();
-  rec.lang = 'pt-BR';
-  rec.interimResults = false;
-  micBtn.classList.add('listening');
-  rec.onresult = (e) => {
-    const text = e.results[0][0].transcript;
-    addMsg('user', text);
-    askControlSession(() => runControl(text));
-  };
-  rec.onend = () => micBtn.classList.remove('listening');
-  rec.onerror = () => micBtn.classList.remove('listening');
-  rec.start();
-});
 
 // Control: mic liga ao aceitar, flutuante pra desativar
 let controlRec = null;
@@ -895,4 +856,48 @@ async function pickRepo(gh) {
     'Igual escolher a pasta: a IA trabalha dentro do repositório que tu escolher.',
     buttons,
     gh.avatar ? '<img class="login-avatar" src="' + gh.avatar + '" alt="">' : '');
+}
+
+// ===== MCP: escolher Roblox Studio ou Blender, esperar abrir, conectar =====
+let mcpTool = null;
+let mcpTimer = null;
+function askMcp() {
+  iosAlert('Qual ferramenta tu vai usar?',
+    'Escolhe, abre o programa no teu PC e eu conecto sozinho, já com as skills dele carregadas.',
+    [
+      { label: 'Roblox Studio', cls: 'bold', fn: () => waitMcp('roblox', 'Roblox Studio') },
+      { label: 'Blender', cls: 'bold', fn: () => waitMcp('blender', 'Blender') },
+      { label: 'Cancelar', cls: 'red' },
+    ]);
+}
+async function waitMcp(tool, label) {
+  mcpTool = tool;
+  const skills = await window.secrethub.skillsList();
+  const pack = skills.filter((s) => s.pack === tool && !skillsOff().includes(s.name));
+  iosAlert('Esperando abrir o ' + label + '…',
+    'Abre o ' + label + ' aí que eu detecto e conecto sozinho. ' +
+    pack.length + ' skills já separadas pra ele.',
+    [{ label: 'Cancelar', cls: 'red', fn: () => { clearInterval(mcpTimer); mcpTool = null; } }]);
+  clearInterval(mcpTimer);
+  const check = async () => {
+    const r = await window.secrethub.mcpCheck(tool).catch(() => null);
+    if (!r?.connected) return;
+    clearInterval(mcpTimer);
+    document.getElementById('iosOverlay').classList.remove('open');
+    const chip = document.getElementById('folderChip');
+    chip.innerHTML = '<span></span><button title="Desconectar">×</button>';
+    chip.querySelector('span').textContent = label + ' conectado';
+    chip.hidden = false;
+    chip.querySelector('button').addEventListener('click', () => {
+      mcpTool = null; chip.hidden = true; toast(label + ' desconectado.', 'success');
+    });
+    addCard('<div class="folder-card"><b>' + label + ' conectado</b>' +
+      '<div class="path">' + pack.length + ' skills injetadas: ' +
+      pack.slice(0, 8).map((s) => s.name).join(', ') + (pack.length > 8 ? '…' : '') +
+      '</div><div class="path">Chat liberado — pede o que tu quer fazer no ' + label + '.</div></div>');
+    toast(label + ' conectado, skills carregadas.', 'success');
+    document.getElementById('input')?.focus();
+  };
+  check();
+  mcpTimer = setInterval(check, 2000);
 }

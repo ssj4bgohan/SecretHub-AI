@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('secrethub', {
   authState: () => ipcRenderer.invoke('auth:state'),
   authLogin: () => ipcRenderer.invoke('auth:login'),
   authActivate: (key) => ipcRenderer.invoke('auth:activate', key),
+  mcpCheck: (tool) => ipcRenderer.invoke('mcp:check', tool),
   githubOpenToken: () => ipcRenderer.invoke('github:open-token'),
   githubConnect: (token) => ipcRenderer.invoke('github:connect', token),
   githubState: () => ipcRenderer.invoke('github:state'),

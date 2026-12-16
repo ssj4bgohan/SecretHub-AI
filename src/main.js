@@ -235,6 +235,27 @@ ipcMain.handle('auth:check', async () => {
     return data;
   } catch { return { ok: true, offline: true }; }
 });
+ipcMain.handle('mcp:check', async (_e, tool) => {
+  const { exec } = require('child_process');
+  const proc = tool === 'blender' ? 'blender.exe' : 'RobloxStudioBeta.exe';
+  const running = await new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve(false);
+    exec('tasklist /FI "IMAGENAME eq ' + proc + '"', (err, stdout) =>
+      resolve(!err && stdout.toLowerCase().includes(proc.toLowerCase())));
+  });
+  // tenta a porta MCP conhecida (Blender addon 9876)
+  let portOpen = false;
+  if (tool === 'blender') {
+    portOpen = await new Promise((resolve) => {
+      const sock = require('net').connect(9876, '127.0.0.1');
+      sock.setTimeout(600);
+      sock.on('connect', () => { sock.destroy(); resolve(true); });
+      sock.on('error', () => resolve(false));
+      sock.on('timeout', () => { sock.destroy(); resolve(false); });
+    });
+  }
+  return { running, portOpen, connected: running || portOpen };
+});
 ipcMain.handle('github:open-token', () => {
   shell.openExternal('https://github.com/settings/tokens/new?description=SecretHubAI&scopes=repo');
   return { ok: true };
