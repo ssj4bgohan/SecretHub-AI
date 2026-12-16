@@ -290,8 +290,7 @@ document.querySelectorAll('.mode-item').forEach((b) => b.addEventListener('click
   if (b.dataset.mode === 'Control') askControlSession(() => {});
   if (b.dataset.mode === 'MCP') addCard(`<div class="folder-card"><b>MCPs</b>
     <div class="path">Conecte ferramentas como Roblox Studio e Blender. A ligação dos MCPs está sendo feita.</div></div>`);
-  if (b.dataset.mode === 'Git') addCard(`<div class="folder-card"><b>SecretHub Code</b>
-    <div class="path">Conecte seu GitHub para a IA trabalhar nos repositórios. A ligação está sendo feita.</div></div>`);
+  if (b.dataset.mode === 'Git') askGit();
 }));
 
 // enviar no Control / Pastas
@@ -801,7 +800,7 @@ async function loadSkills(box) {
   const list = box.querySelector('#skillsList');
   const skills = await window.secrethub.skillsList();
   const off = skillsOff();
-  const packs = { roblox: 'Roblox Studio (MCP)', code: 'Programação (Git e Pastas)', design: 'Design e testes' };
+  const packs = { roblox: 'Roblox Studio (MCP)', blender: 'Blender (MCP)', code: 'Programação (Git e Pastas)', metodo: 'Método de trabalho', design: 'Design e testes' };
   list.innerHTML = '';
   const head = document.createElement('div');
   head.className = 'ios-row';
@@ -832,4 +831,68 @@ async function loadSkills(box) {
     });
     list.appendChild(row);
   });
+}
+
+// ===== Git: login GitHub + escolher repositório (igual pasta) =====
+let currentRepo = null;
+async function askGit() {
+  const gh = await window.secrethub.githubState();
+  if (!gh) {
+    iosAlert('Conectar o GitHub',
+      'Entra com tua conta do GitHub pra IA trabalhar nos teus repositórios. Abre a página, gera o token e cola aqui.',
+      [
+        { label: 'Abrir GitHub e gerar token', cls: 'bold', fn: async () => {
+            await window.secrethub.githubOpenToken(); askGitToken();
+          } },
+        { label: 'Já tenho o token', fn: () => askGitToken() },
+        { label: 'Agora não', cls: 'red' },
+      ]);
+    return;
+  }
+  pickRepo(gh);
+}
+function askGitToken() {
+  iosAlert('Cola teu token do GitHub',
+    'Ele fica guardado só neste PC e serve pra listar e trabalhar nos teus repositórios.',
+    [
+      { label: 'Conectar', cls: 'bold', fn: async () => {
+          const token = document.getElementById('iosKeyInput')?.value.trim();
+          if (!token) { toast('Cola o token primeiro.', 'error'); return askGitToken(); }
+          const r = await window.secrethub.githubConnect(token);
+          if (!r.ok) { toast(r.error, 'error'); return askGitToken(); }
+          toast('GitHub conectado: ' + r.login, 'success');
+          pickRepo(r);
+        } },
+      { label: 'Cancelar', cls: 'red' },
+    ],
+    '<input class="key-input" id="iosKeyInput" style="text-transform:none" placeholder="ghp_…" autocomplete="off" spellcheck="false">');
+  setTimeout(() => document.getElementById('iosKeyInput')?.focus(), 60);
+}
+async function pickRepo(gh) {
+  const r = await window.secrethub.githubRepos();
+  if (!r.ok) { toast(r.error, 'error'); return; }
+  const buttons = r.repos.slice(0, 12).map((repo) => ({
+    label: repo.name + (repo.private ? ' · privado' : ''),
+    fn: () => {
+      currentRepo = repo.name;
+      const chip = document.getElementById('folderChip');
+      chip.innerHTML = '<span></span><button title="Remover repositório">×</button>';
+      chip.querySelector('span').textContent = repo.name;
+      chip.hidden = false;
+      chip.querySelector('button').addEventListener('click', () => {
+        currentRepo = null; chip.hidden = true;
+      });
+      addCard('<div class="folder-card"><b>Repositório conectado</b>' +
+        '<div class="path">' + repo.name + (repo.lang ? ' · ' + repo.lang : '') + '</div>' +
+        (repo.desc ? '<div class="path"></div>' : '') + '</div>');
+      const last = document.querySelector('.folder-card .path:last-child');
+      if (repo.desc && last) last.textContent = repo.desc;
+      toast('Repositório ' + repo.name + ' conectado.', 'success');
+    },
+  }));
+  buttons.push({ label: 'Cancelar', cls: 'red' });
+  iosAlert('Escolhe o repositório, ' + gh.login,
+    'Igual escolher a pasta: a IA trabalha dentro do repositório que tu escolher.',
+    buttons,
+    gh.avatar ? '<img class="login-avatar" src="' + gh.avatar + '" alt="">' : '');
 }
