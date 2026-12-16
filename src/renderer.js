@@ -38,7 +38,7 @@ function submit() {
   addMsg('user', text);
   reply(text);
 }
-function reply(userText) {
+async function reply(userText) {
   const typing = addMsg('ai', '');
   const t0 = Date.now();
   typing.innerHTML = '<div class="thought"><span class="lattice">' + '<i></i>'.repeat(9) +
@@ -46,33 +46,31 @@ function reply(userText) {
     '<div class="skel skel-chat" style="width:72%"></div>' +
     '<div class="skel skel-chat" style="width:54%"></div>' +
     '<div class="skel skel-chat" style="width:63%"></div>';
-  // TODO: ligar no backend/modelo do SecretHub AI.
-  setTimeout(() => {
-    const secs = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
-    typing.innerHTML = '<div class="thought">Pensou por ' + secs + 's</div>';
-    typing.appendChild(document.createTextNode(
-      'Recebido. O cérebro do SecretHub AI ainda está sendo ligado — em breve respondo de verdade, ' +
-      'com acesso às suas pastas, MCPs, GitHub e, com sua autorização, ao seu computador.'));
-    document.getElementById('messages').scrollTop = 1e9;
-    const txt = (userText || '').toLowerCase();
-    if (/(cria|criar|faz|fazer|monta|constrói|constroi|desenvolve)/.test(txt)) {
-      const tl = taskList('Plano de execução', [
-        'Entender o pedido e o contexto', 'Carregar as skills do modo',
-        'Executar passo a passo', 'Conferir o resultado']);
-      tl.doing(0);
-      setTimeout(() => { tl.done(0); tl.doing(1); }, 700);
-      setTimeout(() => { tl.done(1); tl.doing(2); }, 1400);
-    } else if (txt.length < 40) {
-      askQuestion('Para eu acertar de primeira',
-        'O que você quer exatamente com isso?',
-        [
-          { label: 'Criar do zero', desc: 'Começar um projeto ou arquivo novo' },
-          { label: 'Melhorar o que já existe', desc: 'Ajustar, corrigir ou deixar mais bonito' },
-          { label: 'Explicar como funciona', desc: 'Só entender, sem mexer em nada' },
-        ],
-        (opt) => toast('Entendido: ' + opt.label + '.', 'success'));
-    }
-  }, 900);
+  const mode = document.querySelector('.mode-item.on')?.dataset.mode || 'Chat';
+  let skillNames = [];
+  try {
+    const all = await window.secrethub.listSkills();
+    const off = skillsOff();
+    skillNames = all.filter((s) => !off.includes(s.name) &&
+      (s.modes.includes(mode) || s.modes.includes('Chat'))).map((s) => s.name).slice(0, 40);
+  } catch {}
+  let answer = '';
+  try {
+    const res = await fetch('https://secrethub-bot.onrender.com/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ discordId: currentUser?.id, mode, skills: skillNames,
+        messages: (activeChat?.msgs || []).filter((m) => m.text) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    answer = data.ok ? data.reply : ('Não consegui responder agora: ' + (data.error || res.status));
+  } catch {
+    answer = 'Não consegui falar com o servidor. Verifique sua conexão e tente novamente.';
+  }
+  const secs = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
+  typing.innerHTML = '<div class="thought">Pensou por ' + secs + 's</div>';
+  typing.appendChild(document.createTextNode(answer));
+  if (activeChat) { activeChat.msgs.push({ role: 'ai', text: answer }); saveChats(); }
+  document.getElementById('messages').scrollTop = 1e9;
 }
 
 input.addEventListener('input', refresh);
@@ -640,7 +638,10 @@ function openSettings(cat) {
       <div class="ios-group"><div class="ios-row"><div><b>Histórico de conversas</b>
         <small>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens</small></div>
         <button class="danger" id="setWipe">Apagar histórico</button></div></div>`,
-    admin: `<h3>Admin</h3><p class="sub">Só o seu perfil vê isso. Banir e revogar desconecta na hora.</p>
+    admin: `<h3>Admin</h3><p class="sub">Somente o seu perfil tem acesso a esta área. Banir e revogar desconecta na hora.</p>
+      <div class="ios-group"><div class="ios-row"><div><b>Manutenção</b>
+        <small>Todos veem a tela de manutenção, menos você</small></div>
+        <button class="ios-switch" id="maintSwitch" aria-label="Manutenção"></button></div></div>
       <div class="ios-group" id="adminList"></div>`,
     sobre: `<h3>Sobre</h3><p class="sub">SecretHub AI, a IA para desenvolvedores.</p>
       <div class="ios-group">
