@@ -11,7 +11,7 @@ function emptyState() {
   const saudacao = h < 6 ? 'Boa madrugada?' : h < 12 ? 'Bom dia?' : h < 18 ? 'Boa tarde?' : 'Papo ao luar?';
   const words = saudacao.split(' ').map((w, i) =>
     `<span class="word" style="animation-delay:${i * 0.12}s">${w}</span>`).join(' ');
-  wrap.innerHTML = `<div class="empty"><h2><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round" style="vertical-align:-4px"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/></svg> ${words}</h2></div>`;
+  wrap.innerHTML = `<div class="empty"><h2><img class="empty-logo" src="assets/logo.png" alt=""> ${words}</h2></div>`;
 }
 
 function addMsg(role, text) {
@@ -201,4 +201,125 @@ glideOptions.forEach((o, i) => {
     setTimeout(() => delete glideRoot.dataset.swap, 200);
     glideToggle(false);
   });
+});
+
+// ===== Funcionalidades =====
+let controlSession = false;   // sessão toda aceita
+let controlTextSize = 17;
+let currentFolder = null;
+
+function modeNow() { return document.querySelector('.mode-item.on')?.dataset.mode || 'Chat'; }
+function startChat() {
+  if (!started) { wrap.innerHTML = ''; started = true; document.getElementById('main').classList.remove('empty'); }
+}
+function addCard(html) {
+  startChat();
+  const el = document.createElement('div');
+  el.className = 'msg ai';
+  el.innerHTML = html;
+  wrap.appendChild(el);
+  document.getElementById('messages').scrollTop = 1e9;
+  return el;
+}
+
+// Pastas: pede pra colocar uma pasta
+async function askFolder() {
+  const card = addCard(`<div class="folder-card"><b>Adicionar pasta</b>
+    <div class="path">Escolha a pasta que a IA vai analisar, editar e organizar.</div>
+    <button class="gate-allow" style="padding:10px 18px;border-radius:11px;border:0;font-weight:600;cursor:pointer">Escolher pasta</button></div>`);
+  card.querySelector('button').addEventListener('click', async () => {
+    const res = await window.secrethub.pickFolder();
+    if (!res) return;
+    currentFolder = res.dir;
+    const items = res.entries.map((e) =>
+      `<li>${e.dir ? '📁' : '📄'} ${e.name.replace(/</g, '&lt;')}</li>`).join('');
+    card.innerHTML = `<div class="folder-card"><b>Pasta conectada</b>
+      <div class="path">${res.dir.replace(/</g, '&lt;')} · ${res.entries.length} itens</div>
+      <ul>${items || '<li>(vazia)</li>'}</ul></div>`;
+    document.getElementById('messages').scrollTop = 1e9;
+  });
+}
+
+// Control: card iOS de sessão
+function askControlSession(then) {
+  if (controlSession) return then();
+  const card = addCard(`<div class="ios-card">
+    <img src="assets/logo.png" alt="">
+    <h3>Permitir o Control nesta sessão?</h3>
+    <p>Aceitando a sessão toda, o Control pode agir no seu computador sem supervisão até você fechar o app.
+    Você fala pelo microfone, ele executa em segundo plano e responde digitando na sua tela.</p>
+    <div class="actions">
+      <button class="ios-allow">Aceitar sessão toda</button>
+      <button class="ios-once">Só desta vez</button>
+      <button class="ios-deny">Não permitir</button>
+    </div></div>`);
+  card.querySelector('.ios-allow').addEventListener('click', () => {
+    controlSession = true;
+    card.innerHTML = '<div class="ios-card"><h3>Sessão aceita</h3><p>O Control está ativo sem supervisão. Fale pelo microfone ou digite o que ele deve fazer.</p></div>';
+    then();
+  });
+  card.querySelector('.ios-once').addEventListener('click', () => { card.remove(); then(); });
+  card.querySelector('.ios-deny').addEventListener('click', () => {
+    card.innerHTML = '<div class="ios-card"><h3>Não permitido</h3><p>Nada foi feito no seu computador.</p></div>';
+  });
+}
+
+function runControl(text) {
+  // comandos de texto da resposta
+  const low = text.toLowerCase();
+  if (/aumenta.*texto|texto maior/.test(low)) controlTextSize = Math.min(34, controlTextSize + 4);
+  if (/diminui.*texto|texto menor/.test(low)) controlTextSize = Math.max(12, controlTextSize - 4);
+  const reply = 'Recebido: “' + text + '”. O cérebro do Control ainda está sendo ligado — ' +
+    'por enquanto mostro meu cursor e respondo aqui na tela.';
+  window.secrethub.controlCursor({ x: 0.3, y: 0.4 });
+  setTimeout(() => window.secrethub.controlCursor({ x: 0.62, y: 0.55, msg: reply, size: controlTextSize }), 900);
+  addMsg('ai', reply);
+}
+
+// troca de modo dispara a funcionalidade
+document.querySelectorAll('.mode-item').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.mode === 'Pastas' && !currentFolder) askFolder();
+  if (b.dataset.mode === 'Control') askControlSession(() => {});
+  if (b.dataset.mode === 'MCP') addCard(`<div class="folder-card"><b>MCPs</b>
+    <div class="path">Conecte ferramentas como Roblox Studio e Blender. A ligação dos MCPs está sendo feita.</div></div>`);
+  if (b.dataset.mode === 'Git') addCard(`<div class="folder-card"><b>SecretHub Code</b>
+    <div class="path">Conecte seu GitHub para a IA trabalhar nos repositórios. A ligação está sendo feita.</div></div>`);
+}));
+
+// enviar no Control / Pastas
+const _submit2 = submit;
+submit = function () {
+  const mode = modeNow();
+  if (mode === 'Control' && input.value.trim()) {
+    const text = input.value.trim(); input.value = ''; refresh();
+    addMsg('user', text);
+    askControlSession(() => runControl(text));
+    return;
+  }
+  if (mode === 'Pastas' && input.value.trim() && !currentFolder) {
+    input.value = ''; refresh(); askFolder(); return;
+  }
+  _submit2();
+};
+
+// microfone: fala e o Control faz (Web Speech, quando disponível)
+const micBtn = document.getElementById('micBtn');
+micBtn.addEventListener('click', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    addCard('<div class="folder-card"><b>Microfone</b><div class="path">O reconhecimento de voz não está disponível neste app ainda. Digite o comando por enquanto.</div></div>');
+    return;
+  }
+  const rec = new SR();
+  rec.lang = 'pt-BR';
+  rec.interimResults = false;
+  micBtn.classList.add('listening');
+  rec.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    addMsg('user', text);
+    askControlSession(() => runControl(text));
+  };
+  rec.onend = () => micBtn.classList.remove('listening');
+  rec.onerror = () => micBtn.classList.remove('listening');
+  rec.start();
 });
