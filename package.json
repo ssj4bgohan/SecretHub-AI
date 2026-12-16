@@ -17,7 +17,7 @@
   "build": {
     "appId": "com.secrethub.ai",
     "productName": "SecretHub AI",
-    "compression": "maximum",
+    "compression": "normal",
     "directories": {
       "output": "dist"
     },
