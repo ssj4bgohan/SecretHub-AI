@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>SecretHub AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: system-ui, sans-serif; }
+  body { background: #0a0614; color: #f3efff; height: 100vh; display: flex; }
+  aside { width: 240px; padding: 20px 14px; border-right: 1px solid #2a1152; display: flex; flex-direction: column; gap: 6px; }
+  h1 { font-size: 20px; margin: 4px 8px 16px; }
+  h1 span { color: #a78bfa; }
+  .item { padding: 10px 12px; border-radius: 12px; color: #c9bdf5; cursor: pointer; }
+  .item:hover, .item.on { background: #1c0b38; color: #fff; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+  main p { color: #9d8fd0; max-width: 520px; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <aside>
+    <h1>Secret<span>Hub</span> AI</h1>
+    <div class="item on">Chat</div>
+    <div class="item">Pastas</div>
+    <div class="item">MCPs</div>
+    <div class="item">SecretHub Code</div>
+    <div class="item">SecretHub Control</div>
+  </aside>
+  <main>
+    <h2>Olá, como podemos te ajudar?</h2>
+    <p>Gerencie pastas, conecte MCPs do Roblox Studio e Blender, trabalhe nos seus repositórios do GitHub e deixe a IA agir no seu computador — sempre com a sua autorização.</p>
+  </main>
+  <script src="renderer.js"></script>
+</body>
+</html>
