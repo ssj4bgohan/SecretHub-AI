@@ -379,6 +379,20 @@
     border-radius:10px; color:#fff; font-size:15px; letter-spacing:1px; outline:none; text-transform:uppercase; }
   .ios-alert .login-avatar { width:52px; height:52px; border-radius:50%; object-fit:cover; margin-bottom:10px; }
   .ios-alert .login-logo { width:52px; height:52px; border-radius:14px; object-fit:cover; margin-bottom:10px; }
+
+  .chat-item { display:flex; align-items:center; gap:6px; }
+  .chat-item span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chat-dots { background:none; border:0; color:#9a9a94; cursor:pointer; padding:2px 6px;
+    border-radius:8px; font-size:16px; line-height:1; opacity:0; }
+  .chat-item:hover .chat-dots { opacity:1; }
+  .chat-dots:hover { background:rgba(255,255,255,.1); color:#fff; }
+  .chat-menu { position:fixed; z-index:110; width:190px; padding:6px;
+    background:rgba(38,38,36,.96); backdrop-filter:blur(18px); border:1px solid #454542;
+    border-radius:14px; box-shadow:0 20px 50px rgba(0,0,0,.55); }
+  .chat-menu button { width:100%; text-align:left; background:none; border:0; color:#ececec;
+    font-size:13.5px; font-weight:500; padding:9px 11px; border-radius:10px; cursor:pointer; }
+  .chat-menu button:hover { background:#333331; }
+  .chat-menu button.danger { color:#ff6961; }
 </style>
 </head>
 <body>

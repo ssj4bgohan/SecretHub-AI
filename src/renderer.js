@@ -414,13 +414,14 @@ function showUser(u) {
 async function initAuth() {
   const st = await window.secrethub.authState();
   if (st.activation && (!st.activation.expiresAt || Date.now() < st.activation.expiresAt)) {
+    document.getElementById('iosOverlay').classList.remove('open');
     showUser(st.activation);
     window.secrethub.rpc('SecretHub AI');
     return;
   }
   if (st.activation?.expiresAt && Date.now() >= st.activation.expiresAt)
     toast('Teu plano venceu. Renova no servidor e cola a key nova.', 'error');
-  if (!st.discord) return askDiscordCard();
+  if (!st.discord) return; // card do Discord já aberto
   askKeyCard(st.discord);
 }
 function askDiscordCard() {
@@ -452,7 +453,8 @@ function askKeyCard(discord) {
     '<input class="key-input" id="iosKeyInput" placeholder="SH-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">');
   setTimeout(() => document.getElementById('iosKeyInput')?.focus(), 60);
 }
-initAuth();
+askDiscordCard();
+initAuth().catch(() => {});
 
 // ===== Histórico e contexto reais (persistidos) =====
 const store = {
@@ -474,7 +476,14 @@ function renderHistory() {
   store.chats.forEach((c) => {
     const item = document.createElement('div');
     item.className = 'chat-item' + (activeChat?.id === c.id ? ' on' : '');
-    item.textContent = c.title;
+    const label = document.createElement('span');
+    label.textContent = c.title;
+    const dots = document.createElement('button');
+    dots.className = 'chat-dots';
+    dots.textContent = '···';
+    dots.title = 'Opções da conversa';
+    dots.addEventListener('click', (e) => { e.stopPropagation(); chatMenu(c, dots); });
+    item.append(label, dots);
     item.addEventListener('click', () => openChat(c.id));
     history.appendChild(item);
   });
@@ -516,3 +525,43 @@ addMsg = function (role, text) {
 document.getElementById('newChat').addEventListener('click', () => { activeChat = null; updateContext(); });
 renderHistory();
 updateContext();
+
+function chatMenu(chat, anchor) {
+  document.querySelector('.chat-menu')?.remove();
+  const menu = document.createElement('div');
+  menu.className = 'chat-menu';
+  menu.innerHTML = '<button data-a="rename">Renomear</button><button data-a="delete" class="danger">Apagar conversa</button>';
+  document.body.appendChild(menu);
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = Math.min(r.left, innerWidth - 200) + 'px';
+  menu.style.top = (r.bottom + 6) + 'px';
+  const close = () => { menu.remove(); document.removeEventListener('click', close); };
+  setTimeout(() => document.addEventListener('click', close), 0);
+  menu.querySelector('[data-a="rename"]').addEventListener('click', () => {
+    close();
+    iosAlert('Renomear conversa', 'Escolhe um nome novo pra essa conversa.',
+      [{ label: 'Salvar', cls: 'bold', fn: () => {
+          const name = document.getElementById('iosKeyInput')?.value.trim();
+          if (!name) return;
+          const chats = store.chats;
+          const c = chats.find((x) => x.id === chat.id);
+          if (c) { c.title = name.slice(0, 60); store.chats = chats; }
+          if (activeChat?.id === chat.id) activeChat.title = name.slice(0, 60);
+          renderHistory();
+          toast('Conversa renomeada.', 'success');
+        } },
+       { label: 'Cancelar' }],
+      '<input class="key-input" id="iosKeyInput" style="text-transform:none" autocomplete="off">');
+    const inp = document.getElementById('iosKeyInput');
+    if (inp) { inp.value = chat.title; inp.focus(); inp.select(); }
+  });
+  menu.querySelector('[data-a="delete"]').addEventListener('click', () => {
+    close();
+    store.chats = store.chats.filter((x) => x.id !== chat.id);
+    if (activeChat?.id === chat.id) {
+      activeChat = null; started = false; emptyState(); updateContext();
+    }
+    renderHistory();
+    toast('Conversa apagada.', 'success');
+  });
+}
