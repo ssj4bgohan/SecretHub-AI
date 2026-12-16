@@ -11,7 +11,7 @@ function emptyState() {
   const saudacao = h < 6 ? 'Boa madrugada?' : h < 12 ? 'Bom dia?' : h < 18 ? 'Boa tarde?' : 'Papo ao luar?';
   const words = saudacao.split(' ').map((w, i) =>
     `<span class="word" style="animation-delay:${i * 0.12}s">${w}</span>`).join(' ');
-  wrap.innerHTML = `<div class="empty"><h2><span class="star">✳</span> ${words}</h2></div>`;
+  wrap.innerHTML = `<div class="empty"><h2><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round" style="vertical-align:-4px"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/></svg> ${words}</h2></div>`;
 }
 
 function addMsg(role, text) {
