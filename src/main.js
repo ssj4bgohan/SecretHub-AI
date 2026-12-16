@@ -235,6 +235,10 @@ ipcMain.handle('auth:check', async () => {
     return data;
   } catch { return { ok: true, offline: true }; }
 });
+ipcMain.handle('skills:list', () => {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'skills', 'index.json'), 'utf8')); }
+  catch { return []; }
+});
 ipcMain.handle('admin:api', async (_e, action, targetId) => {
   const st = readState();
   if (!st.discord) return { ok: false, error: 'sem login' };
