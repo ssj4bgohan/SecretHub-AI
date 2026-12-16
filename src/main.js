@@ -139,9 +139,21 @@ ipcMain.on('control:mic-off', (e) => {
 
 ipcMain.handle('file:pick', async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
-  const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'] });
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Arquivos', extensions: ['png','jpg','jpeg','gif','webp','pdf','txt','md','json','js','ts','lua','py','zip'] },
+              { name: 'Todos', extensions: ['*'] }] });
   if (r.canceled) return [];
-  return r.filePaths.map((f) => f.split(/[\\/]/).pop());
+  return r.filePaths.map((f) => {
+    const name = f.split(/[\\/]/).pop();
+    let preview = null;
+    try {
+      if (/\.(png|jpe?g|gif|webp)$/i.test(name) && fs.statSync(f).size < 5 * 1024 * 1024) {
+        const ext = name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
+        preview = 'data:image/' + ext + ';base64,' + fs.readFileSync(f).toString('base64');
+      }
+    } catch {}
+    return { name, preview };
+  });
 });
 
 // ===== Login Discord + key pessoal + Rich Presence =====
@@ -200,7 +212,7 @@ ipcMain.handle('auth:activate', async (_e, key) => {
     });
     const data = await r.json().catch(() => ({}));
     if (!data.ok) return { ok: false, error: data.error || 'Key recusada.' };
-    st.activation = { username: data.username || st.discord.username,
+    st.activation = { id: st.discord.id, username: data.username || st.discord.username,
       avatar: data.avatar || st.discord.avatar, expiresAt: data.expiresAt || null, at: Date.now() };
     writeState(st);
     return { ok: true, activation: st.activation };
@@ -222,6 +234,17 @@ ipcMain.handle('auth:check', async () => {
     }
     return data;
   } catch { return { ok: true, offline: true }; }
+});
+ipcMain.handle('admin:api', async (_e, action, targetId) => {
+  const st = readState();
+  if (!st.discord) return { ok: false, error: 'sem login' };
+  try {
+    const r = await fetch(LICENSE_API + '/api/admin', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ discordId: st.discord.id, action, targetId }),
+    });
+    return await r.json().catch(() => ({ ok: false }));
+  } catch { return { ok: false, error: 'servidor fora do ar' }; }
 });
 ipcMain.handle('auth:logout', () => {
   const st = readState();

@@ -361,33 +361,22 @@ function stopControlMic() {
 }
 window.secrethub.onMicOff(() => stopControlMic());
 
-// Botão + funcional
-const plusMenu = document.getElementById('plusMenu');
-document.getElementById('plusBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  plusMenu.classList.toggle('open');
+// Botão + : só anexar arquivo (png, pdf, código...)
+document.getElementById('plusBtn').addEventListener('click', async () => {
+  const files = await window.secrethub.pickFiles();
+  files.forEach((f) => {
+    const chip = document.createElement('span');
+    chip.className = 'file-chip';
+    if (f.preview) {
+      const img = document.createElement('img');
+      img.src = f.preview; img.alt = f.name;
+      chip.appendChild(img);
+    }
+    chip.appendChild(document.createTextNode(' ' + f.name));
+    document.getElementById('folderChip').after(chip);
+  });
+  if (files.length) toast(files.length + ' arquivo(s) anexado(s).', 'success');
 });
-document.addEventListener('click', (e) => {
-  if (!plusMenu.contains(e.target)) plusMenu.classList.remove('open');
-});
-plusMenu.querySelectorAll('[data-plus]').forEach((b) => b.addEventListener('click', async () => {
-  plusMenu.classList.remove('open');
-  if (b.dataset.plus === 'folder') askFolder();
-  if (b.dataset.plus === 'mention') {
-    input.value += (input.value && !input.value.endsWith(' ') ? ' ' : '') + '@';
-    input.focus();
-    mentionDeck.classList.add('open');
-  }
-  if (b.dataset.plus === 'files') {
-    const names = await window.secrethub.pickFiles();
-    names.forEach((name) => {
-      const chip = document.createElement('span');
-      chip.className = 'file-chip';
-      chip.textContent = name;
-      document.getElementById('folderChip').after(chip);
-    });
-  }
-}));
 
 // ===== Toasts =====
 function toast(text, type) {
@@ -415,7 +404,7 @@ async function initAuth() {
   const st = await window.secrethub.authState();
   if (st.activation && (!st.activation.expiresAt || Date.now() < st.activation.expiresAt)) {
     document.getElementById('iosOverlay').classList.remove('open');
-    showUser(st.activation);
+    showUser({ ...st.activation, id: st.activation.id || st.discord?.id });
     window.secrethub.rpc('SecretHub AI');
     return;
   }
@@ -600,7 +589,7 @@ function chatMenu(chat, anchor) {
 // ===== Configurações (clicar no nick) =====
 document.querySelector('.user-row').addEventListener('click', () => openSettings('conta'));
 function openSettings(cat) {
-  if (!['conta','uso','tema','memoria','sobre'].includes(cat)) cat = 'conta';
+  if (!['conta','uso','tema','memoria','sobre','admin'].includes(cat)) cat = 'conta';
   const u = currentUser || { username: 'Visitante' };
   const chats = store.chats;
   const msgs = chats.reduce((n, c) => n + c.messages.length, 0);
@@ -611,11 +600,13 @@ function openSettings(cat) {
   const pct = (n, lim) => Math.min(100, Math.round(n / lim * 100));
   const fmt = (d) => d ? d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
   const icon = (p) => '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  const isOwner = u.id === '1464742508402839774';
   const cats = [
     ['conta', 'Conta', icon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>')],
     ['uso', 'Uso', icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
     ['tema', 'Tema', icon('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>')],
     ['memoria', 'Memória', icon('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')],
+    ...(isOwner ? [['admin', 'Admin', icon('<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/>')]] : []),
     ['sobre', 'Sobre', icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')],
   ];
   const pages = {
@@ -670,6 +661,8 @@ function openSettings(cat) {
       <div class="ios-group"><div class="ios-row"><div><b>Histórico de conversas</b>
         <small>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens</small></div>
         <button class="danger" id="setWipe">Apagar histórico</button></div></div>`,
+    admin: `<h3>Admin</h3><p class="sub">Só o teu perfil vê isso. Banir e revogar desconecta na hora.</p>
+      <div class="ios-group" id="adminList"><div class="ios-row"><div><b>Carregando usuários…</b></div></div></div>`,
     sobre: `<h3>Sobre</h3><p class="sub">SecretHub AI, a IA pra desenvolvedores.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>Versão</b><small>App de PC</small></div><span class="val">0.1.0</span></div>
@@ -689,6 +682,7 @@ function openSettings(cat) {
   box.querySelector('#sideNick').textContent = u.username;
   const sn = box.querySelector('#setNick'); if (sn) sn.textContent = u.username;
   document.getElementById('settingsOverlay').classList.add('open');
+  if (cat === 'admin') loadAdmin(box);
   box.querySelectorAll('[data-cat]').forEach((b) =>
     b.addEventListener('click', () => openSettings(b.dataset.cat)));
   box.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
@@ -763,3 +757,37 @@ setInterval(async () => {
     }
   }
 }, 5000);
+
+async function loadAdmin(box) {
+  const list = box.querySelector('#adminList');
+  const r = await window.secrethub.adminApi('list');
+  if (!r.ok) { list.innerHTML = '<div class="ios-row"><div><b>Sem acesso</b><small>' + (r.error || '') + '</small></div></div>'; return; }
+  if (!r.users.length) { list.innerHTML = '<div class="ios-row"><div><b>Nenhum usuário ainda</b><small>Quem ativar uma key aparece aqui</small></div></div>'; return; }
+  list.innerHTML = '';
+  r.users.forEach((usr) => {
+    const row = document.createElement('div');
+    row.className = 'ios-row';
+    row.innerHTML = '<div class="admin-user">' +
+      (usr.avatar ? '<img src="' + usr.avatar + '" alt="">' : '') +
+      '<div><b></b><small>' + (usr.banned ? 'Banido' :
+        usr.expiresAt ? 'Plus até ' + new Date(usr.expiresAt).toLocaleDateString('pt-BR') : 'Sem plano') +
+      '</small></div></div><div class="admin-actions"></div>';
+    row.querySelector('b').textContent = usr.username;
+    const actions = row.querySelector('.admin-actions');
+    const mk = (label, action, danger) => {
+      const b = document.createElement('button');
+      b.textContent = label; if (danger) b.className = 'danger';
+      b.addEventListener('click', async () => {
+        const res = await window.secrethub.adminApi(action, usr.id);
+        toast(res.ok ? label + ' feito em ' + usr.username + '.' : 'Falhou: ' + (res.error || ''), res.ok ? 'success' : 'error');
+        if (res.ok) loadAdmin(box);
+      });
+      actions.appendChild(b);
+    };
+    if (usr.banned) mk('Desbanir', 'desbanir');
+    else mk('Banir', 'banir', true);
+    mk('Resetar uso', 'resetar-uso');
+    mk('Revogar key', 'revogar-key', true);
+    list.appendChild(row);
+  });
+}
