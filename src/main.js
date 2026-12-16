@@ -252,3 +252,17 @@ function richPresence(details) {
 }
 ipcMain.on('rpc:set', (_e, details) => richPresence(details));
 app.whenReady().then(() => setTimeout(() => richPresence('SecretHub AI'), 1500));
+
+// Atalho na área de trabalho na primeira abertura
+app.whenReady().then(() => {
+  try {
+    if (process.platform === 'win32' && process.env.PORTABLE_EXECUTABLE_FILE) {
+      const desktop = app.getPath('desktop');
+      shell.writeShortcutLink(path.join(desktop, 'SecretHub AI.lnk'), 'create', {
+        target: process.env.PORTABLE_EXECUTABLE_FILE,
+        icon: process.env.PORTABLE_EXECUTABLE_FILE,
+        description: 'SecretHub AI',
+      });
+    }
+  } catch {}
+});
