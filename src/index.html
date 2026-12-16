@@ -323,6 +323,15 @@
   .folder-card li { display:flex; align-items:center; gap:9px; padding:7px 10px; border-radius:10px; }
   .folder-card li:hover { background:rgba(255,255,255,.05); }
   .msg.user { background:#333331; }
+
+  [hidden] { display:none !important; }
+  .empty-logo { filter:none; }
+  .composer-box::before { background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.14), transparent 65%); }
+  .win-btn { width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
+    margin-left:4px; transition:background .18s,color .18s,transform .18s; }
+  .win-btn:hover { background:rgba(255,255,255,.1); transform:scale(1.06); }
+  .win-btn.close:hover { background:#e81123; color:#fff; }
+  .titlebar { padding:0 10px 0 12px; }
 </style>
 </head>
 <body>
@@ -376,7 +385,7 @@
             <div class="glide-select__menu" id="glideMenu" data-state="closed" data-side="top" data-align="right">
               <div class="glide-select__list" id="glideList">
                 <span class="glide-select__pill" id="glidePill"></span>
-                <div class="glide-select__option" data-effort="Baixo" data-index="0" aria-selected="false"><span class="glide-select__name">Baixo</span><span class="glide-select__tag">rápido</span><span class="glide-select__check"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></div><div class="glide-select__option" data-effort="Médio" data-index="1" aria-selected="true"><span class="glide-select__name">Médio</span><span class="glide-select__tag">equilibrado</span><span class="glide-select__check" data-on><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></div><div class="glide-select__option" data-effort="Alto" data-index="2" aria-selected="false"><span class="glide-select__name">Alto</span><span class="glide-select__tag">profundo</span><span class="glide-select__check"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></div>
+                <div class="glide-select__option" data-effort="Baixo" data-index="0" aria-selected="false"><span class="glide-select__name">Baixo</span><span class="glide-select__check"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></div><div class="glide-select__option" data-effort="Médio" data-index="1" aria-selected="true"><span class="glide-select__name">Médio</span><span class="glide-select__check" data-on><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></div><div class="glide-select__option" data-effort="Alto" data-index="2" aria-selected="false"><span class="glide-select__name">Alto</span><span class="glide-select__check"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></div>
               </div>
             </div>
           </div>
