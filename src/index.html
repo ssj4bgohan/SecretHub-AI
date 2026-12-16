@@ -18,7 +18,7 @@
 
   /* Sidebar esquerda — igual Claude */
   aside.left { width: 264px; flex: none; background: #171716; border-right: 1px solid #2a2a28;
-    display: flex; flex-direction: column; padding: 14px 10px 12px; }
+    display: flex; flex-direction: column; padding: 48px 10px 12px; }
   .side-top { display: flex; gap: 4px; padding: 0 4px 14px; }
   .icon-btn { width: 34px; height: 34px; border-radius: 9px; border: 0; background: none; color: #c9c9c4;
     display: grid; place-items: center; cursor: pointer; font-size: 16px; }
@@ -177,6 +177,13 @@
   body.collapsed aside.left { margin-left:-288px; }
   .mode-item.on { background:#3a2a5e; color:#fff; }
   .no-drag { -webkit-app-region:no-drag; margin-left:8px; }
+
+  .mode-row { display:flex; gap:5px; margin:10px 2px 4px; }
+  .mode-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px;
+    padding:9px 2px 8px; border-radius:12px; border:1px solid #333331; color:#c9c9c4;
+    font-size:11px; font-weight:600; cursor:pointer; transition:background .18s,color .18s,border-color .18s; }
+  .mode-item:hover { background:#262624; color:#fff; }
+  .mode-item.on { background:#3a2a5e; border-color:#6d28d9; color:#fff; }
 </style>
 </head>
 <body>
@@ -191,11 +198,13 @@
   <aside class="left">
     <div class="nav-item on" id="newChat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Criar</div>
     <div class="nav-item" id="searchNav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg> Procurar</div>
-    <div class="nav-item mode-item on" data-mode="Chat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</div>
-    <div class="nav-item mode-item" data-mode="Pastas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> Pastas</div>
-    <div class="nav-item mode-item" data-mode="MCP"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg> MCP</div>
-    <div class="nav-item mode-item" data-mode="Git"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="8" r="3"/><path d="M6 9v6M18 11c0 5-6 3-9 5"/></svg> Git</div>
-    <div class="nav-item mode-item" data-mode="Control"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Control</div>
+    <div class="mode-row">
+    <div class="mode-item on" data-mode="Chat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</div>
+    <div class="mode-item" data-mode="Pastas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> Pastas</div>
+    <div class="mode-item" data-mode="MCP"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg> MCP</div>
+    <div class="mode-item" data-mode="Git"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="8" r="3"/><path d="M6 9v6M18 11c0 5-6 3-9 5"/></svg> Git</div>
+    <div class="mode-item" data-mode="Control"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Control</div>
+    </div>
     <div class="label">Conversas e tarefas <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
     <div class="history" id="history"></div>
     <div class="user-row">
