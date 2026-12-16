@@ -249,6 +249,27 @@
     color:color-mix(in srgb, var(--gs-text) 68%, transparent); font-size:calc(var(--gs-font) - 2px); }
   .glide-select__check { display:inline-flex; flex-shrink:0; color:var(--gs-accent); visibility:hidden; }
   .glide-select__check[data-on] { visibility:visible; }
+
+  .mic-btn { width:38px; height:38px; border-radius:50%; border:0; background:none; color:#c9c9c4;
+    display:grid; place-items:center; cursor:pointer; }
+  .mic-btn:hover { background:#333331; color:#fff; }
+  .mic-btn.listening { background:#7c3aed; color:#fff; animation:pulseMic 1.4s infinite; }
+  @keyframes pulseMic { 0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.5)} 50%{box-shadow:0 0 0 9px rgba(124,58,237,0)} }
+  .ios-card { background:rgba(44,44,46,.92); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09);
+    border-radius:26px; padding:22px; max-width:440px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.5); }
+  .ios-card img { width:56px; height:56px; border-radius:16px; object-fit:cover; }
+  .ios-card h3 { font-size:18px; margin:12px 0 6px; }
+  .ios-card p { color:#c9c9c4; font-size:14px; line-height:1.55; margin:0 0 18px; }
+  .ios-card .actions { display:flex; flex-direction:column; gap:9px; }
+  .ios-card button { padding:13px; border-radius:15px; font-size:15px; font-weight:600; cursor:pointer; border:0; }
+  .ios-allow { background:#7c3aed; color:#fff; }
+  .ios-once { background:rgba(255,255,255,.1); color:#fff; }
+  .ios-deny { background:none; color:#ff6961; }
+  .folder-card { background:#262624; border:1px solid #3a3a38; border-radius:18px; padding:16px 18px; max-width:92%; }
+  .folder-card b { font-size:15px; } .folder-card .path { color:#9a9a94; font-size:12.5px; margin:3px 0 12px; word-break:break-all; }
+  .folder-card ul { list-style:none; margin:0; padding:0; columns:2; font-size:13.5px; color:#e3e3de; }
+  .folder-card li { padding:3px 0; break-inside:avoid; }
+  .empty-logo { width:44px; height:44px; border-radius:13px; object-fit:cover; vertical-align:-8px; margin-right:6px; }
 </style>
 </head>
 <body>
@@ -279,7 +300,6 @@
   </aside>
 
   <main id="main" class="empty">
-    <div class="plan-pill">plano Inicial · <a href="#">Fazer upgrade</a></div>
     <div id="messages"><div class="wrap" id="wrap"></div></div>
     <div class="composer">
       <div class="mention-deck" id="mentionDeck">
@@ -294,7 +314,7 @@
         <div class="composer-row">
           <button class="plus" data-tip="Adicionar ao contexto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
           <div class="spacer"></div>
-          <span class="auto-label"><span class="auto-dot"></span>Automático</span>
+          Automático</span>
           <div class="glide-select" id="glideSelect">
             <button class="glide-select__trigger" id="glideTrigger" aria-expanded="false">
               <span class="glide-select__label" id="glideLabel">Médio</span>
@@ -307,6 +327,7 @@
               </div>
             </div>
           </div>
+          <button class="mic-btn" id="micBtn" data-tip="Falar com o Control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
           <div class="ctx-meter" data-tip="Contexto usado"><svg width="22" height="22" viewBox="0 0 36 36">
               <circle cx="18" cy="18" r="15.5" fill="none" stroke="#3a3a38" stroke-width="4"/>
               <circle id="ctxRing" cx="18" cy="18" r="15.5" fill="none" stroke="#a855f7" stroke-width="4"
