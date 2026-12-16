@@ -1,0 +1,23 @@
+{
+  "name": "secrethub-ai",
+  "version": "0.1.0",
+  "description": "SecretHub AI — aplicativo de IA para desenvolvedores",
+  "main": "src/main.js",
+  "author": "SecretHub",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.secrethub.ai",
+    "productName": "SecretHub AI",
+    "files": ["src/**/*", "package.json"],
+    "win": { "target": "portable" }
+  }
+}
