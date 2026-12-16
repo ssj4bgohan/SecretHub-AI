@@ -521,5 +521,335 @@
   ],
   "desc": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, a",
   "path": "design/webapp-testing/SKILL.md"
+ },
+ {
+  "name": "blender-addon-development",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Write or debug a Blender add-on or extension with an operator, panel, bpy.props, preferences or modal tools. Use for registration errors, manifest validation, package builds, bundl",
+  "path": "blender/blender-addon-development/SKILL.md"
+ },
+ {
+  "name": "blender-animation",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Animate Blender objects and rigs with keyframes, F-curves, action slots and NLA clips. Retarget Mixamo or BVH mocap, bake a control rig to a game skeleton, extract root motion or c",
+  "path": "blender/blender-animation/SKILL.md"
+ },
+ {
+  "name": "blender-asset-qa",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Inspect a Blender mesh for z-fighting, floating parts, flipped normals, holes, UV defects, skin weights and missing textures. Use to review geometry or produce multi-angle visual c",
+  "path": "blender/blender-asset-qa/SKILL.md"
+ },
+ {
+  "name": "blender-camera-framing",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Fit a new Blender camera or check shot framing across animation frames. Use for cropped subjects, safe areas, product coverage, copy space, portrait or orthographic layouts, lens s",
+  "path": "blender/blender-camera-framing/SKILL.md"
+ },
+ {
+  "name": "blender-character-rigging",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Build and fit Blender armatures, Rigify metarigs and game skeletons. Use for IK/FK, skinning, weight painting, deform bones and stress poses when a mesh collapses at the joints.",
+  "path": "blender/blender-character-rigging/SKILL.md"
+ },
+ {
+  "name": "blender-clothing",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Make Blender clothing follow a character through poses and body morphs. Use for a shirt, pants or layered outfit, transfer skin weights, hide covered faces and check body clipping ",
+  "path": "blender/blender-clothing/SKILL.md"
+ },
+ {
+  "name": "blender-compositing",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Finish a Blender render in the compositor. Inspect scene effects, composite a still background plate with alpha, adjust scene-linear exposure and saturation, add bloom, and debug d",
+  "path": "blender/blender-compositing/SKILL.md"
+ },
+ {
+  "name": "blender-core",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Run bpy in Blender 5.2 LTS or 5.3 via MCP or headless CLI. Inspect a .blend, find tools, resolve API errors or plan a complete project from blockout or generated mesh to a game-rea",
+  "path": "blender/blender-core/SKILL.md"
+ },
+ {
+  "name": "blender-environment-kits",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Build Blender terrain from noise or a heightmap, scatter trees and rocks by slope and height, export biome masks, or check modular wall and floor kit pieces against a snap grid.",
+  "path": "blender/blender-environment-kits/SKILL.md"
+ },
+ {
+  "name": "blender-export-pipelines",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Export assets to Unity, Unreal, Roblox, Godot or the web in FBX, glTF/GLB and USD. Choose axes, clips and scale. Re-import the delivery to compare dimensions, UVs, materials, skin,",
+  "path": "blender/blender-export-pipelines/SKILL.md"
+ },
+ {
+  "name": "blender-facial-shapekeys",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Set up Blender shape keys and facial rigs. Use for ARKit blendshapes, lip-sync visemes, mirrored expressions, corrective morphs and drivers. Check whether keys actually deform the ",
+  "path": "blender/blender-facial-shapekeys/SKILL.md"
+ },
+ {
+  "name": "blender-game-optimization",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Reduce triangle count, draw calls and texture memory for Blender game assets. Measure mobile, web, VR or desktop budgets, clean meshes, make LODs, or plan collision proxies and ins",
+  "path": "blender/blender-game-optimization/SKILL.md"
+ },
+ {
+  "name": "blender-gaussian-splats",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Inspect and import 3D Gaussian splat scans from PLY or SPZ in Blender. Check point budgets, opacity, rotation and spherical harmonics, then preview a local crop or create a filtere",
+  "path": "blender/blender-gaussian-splats/SKILL.md"
+ },
+ {
+  "name": "blender-geometry-nodes",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Build or debug Blender Geometry Nodes tools, procedural modifiers, fields and attributes. Use to inspect sockets, wire a node tree from JSON, instance geometry, or work with repeat",
+  "path": "blender/blender-geometry-nodes/SKILL.md"
+ },
+ {
+  "name": "blender-hair-grooming",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Groom hair, fur or a beard on a Blender surface. Use for scalp masks, guide curves, interpolated children, curl, clumping, strand materials or game hair cards and their texture atl",
+  "path": "blender/blender-hair-grooming/SKILL.md"
+ },
+ {
+  "name": "blender-hardsurface-modeling",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Model hard-surface props, furniture, vehicles and mechanical parts in Blender. Choose a bevel, boolean, subdivision and weighted normals stack, tune the silhouette and resolve pinc",
+  "path": "blender/blender-hardsurface-modeling/SKILL.md"
+ },
+ {
+  "name": "blender-lighting-lookdev",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Set up Blender studio lighting, HDRI environments, three-point rigs, product backdrops and looping turntables. Use to judge materials under controlled light or present a finished a",
+  "path": "blender/blender-lighting-lookdev/SKILL.md"
+ },
+ {
+  "name": "blender-pbr-materials",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Build and texture Blender PBR materials. Wire Principled BSDF texture maps, ORM, normal, roughness, transparency and displacement with correct color spaces. Add edge wear, grime, r",
+  "path": "blender/blender-pbr-materials/SKILL.md"
+ },
+ {
+  "name": "blender-pipeline-automation",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Batch convert a folder of FBX, GLB, OBJ, USD or .blend files in headless Blender. Inventory a library, run a skill over multiple files, shard a job or diagnose CLI and CI automatio",
+  "path": "blender/blender-pipeline-automation/SKILL.md"
+ },
+ {
+  "name": "blender-rendering",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Render stills, animation frames or previews in Blender Cycles, EEVEE or Workbench. Use for GPU selection, denoising, samples, color management, multi-camera jobs, EXR passes and MP",
+  "path": "blender/blender-rendering/SKILL.md"
+ },
+ {
+  "name": "blender-retopology-uv",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Retopologize a Blender sculpt or scan, unwrap UVs, pack islands, set texel density in px/m or prepare a lightmap. Choose manual edge flow, Quadriflow, Decimate or planar reduction.",
+  "path": "blender/blender-retopology-uv/SKILL.md"
+ },
+ {
+  "name": "blender-scene-setup",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Organize a Blender scene by units, naming conventions, origins and collections. Audit transforms and missing files, append or link libraries, manage overrides and build asset libra",
+  "path": "blender/blender-scene-setup/SKILL.md"
+ },
+ {
+  "name": "blender-sculpting",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Sculpt organic forms and creatures in Blender. Use for multires detail, voxel remesh, dyntopo, masks, face sets and procedural sculpt operations before retopology or high-to-low ba",
+  "path": "blender/blender-sculpting/SKILL.md"
+ },
+ {
+  "name": "blender-simulation",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Simulate Blender cloth draping, rigid body collisions, soft fabric, hair dynamics, fluids or smoke. Use for pinning, colliders, cache baking, Geometry Nodes physics and converting ",
+  "path": "blender/blender-simulation/SKILL.md"
+ },
+ {
+  "name": "blender-stylized-npr",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Create anime, cartoon or cel shading in Blender. Use for toon bands, rim lighting, ink outlines, inverted hulls, Line Art, Grease Pencil and stylized rendering for games.",
+  "path": "blender/blender-stylized-npr/SKILL.md"
+ },
+ {
+  "name": "blender-texture-baking",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Bake a normal map, AO, curvature, thickness, ID or PBR texture set in Blender Cycles. Transfer high-poly sculpt detail to a low-poly mesh or flatten a procedural material for expor",
+  "path": "blender/blender-texture-baking/SKILL.md"
+ },
+ {
+  "name": "blender-video-editing",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Edit rendered shots, footage, music, titles and crossfades into an MP4 or image sequence in Blender's VSE. Track features and solve a camera in a live Clip Editor for a VFX match m",
+  "path": "blender/blender-video-editing/SKILL.md"
+ },
+ {
+  "name": "blender-weather-fx",
+  "pack": "blender",
+  "modes": [
+   "MCP"
+  ],
+  "desc": "Light a Blender sky for dawn, golden hour, sunset or a moonlit night with stars. Set exposure and volumetric fog. Create looping rain, snow, ash or embers, wet surfaces, puddles, r",
+  "path": "blender/blender-weather-fx/SKILL.md"
+ },
+ {
+  "name": "brainstorming",
+  "pack": "metodo",
+  "modes": [
+   "Chat",
+   "Git",
+   "Pastas",
+   "MCP",
+   "Control"
+  ],
+  "desc": "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a",
+  "path": "metodo/brainstorming/SKILL.md"
+ },
+ {
+  "name": "requesting-code-review",
+  "pack": "metodo",
+  "modes": [
+   "Chat",
+   "Git",
+   "Pastas",
+   "MCP",
+   "Control"
+  ],
+  "desc": "Use when completing tasks, implementing major features, or before merging to verify work meets requirements",
+  "path": "metodo/requesting-code-review/SKILL.md"
+ },
+ {
+  "name": "systematic-debugging",
+  "pack": "metodo",
+  "modes": [
+   "Chat",
+   "Git",
+   "Pastas",
+   "MCP",
+   "Control"
+  ],
+  "desc": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes",
+  "path": "metodo/systematic-debugging/SKILL.md"
+ },
+ {
+  "name": "using-git-worktrees",
+  "pack": "metodo",
+  "modes": [
+   "Chat",
+   "Git",
+   "Pastas",
+   "MCP",
+   "Control"
+  ],
+  "desc": "Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git w",
+  "path": "metodo/using-git-worktrees/SKILL.md"
+ },
+ {
+  "name": "verification-before-completion",
+  "pack": "metodo",
+  "modes": [
+   "Chat",
+   "Git",
+   "Pastas",
+   "MCP",
+   "Control"
+  ],
+  "desc": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any succ",
+  "path": "metodo/verification-before-completion/SKILL.md"
+ },
+ {
+  "name": "writing-plans",
+  "pack": "metodo",
+  "modes": [
+   "Chat",
+   "Git",
+   "Pastas",
+   "MCP",
+   "Control"
+  ],
+  "desc": "Use when you have a spec or requirements for a multi-step task, before touching code",
+  "path": "metodo/writing-plans/SKILL.md"
  }
 ]

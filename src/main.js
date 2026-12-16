@@ -235,6 +235,38 @@ ipcMain.handle('auth:check', async () => {
     return data;
   } catch { return { ok: true, offline: true }; }
 });
+ipcMain.handle('github:open-token', () => {
+  shell.openExternal('https://github.com/settings/tokens/new?description=SecretHubAI&scopes=repo');
+  return { ok: true };
+});
+ipcMain.handle('github:connect', async (_e, token) => {
+  try {
+    const r = await fetch('https://api.github.com/user', {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+    if (!r.ok) return { ok: false, error: 'Token recusado pelo GitHub.' };
+    const user = await r.json();
+    const st = readState();
+    st.github = { token, login: user.login, avatar: user.avatar_url };
+    writeState(st);
+    return { ok: true, login: user.login, avatar: user.avatar_url };
+  } catch { return { ok: false, error: 'Sem conexão com o GitHub.' }; }
+});
+ipcMain.handle('github:state', () => {
+  const st = readState();
+  return st.github ? { login: st.github.login, avatar: st.github.avatar } : null;
+});
+ipcMain.handle('github:repos', async () => {
+  const st = readState();
+  if (!st.github) return { ok: false, error: 'sem login' };
+  try {
+    const r = await fetch('https://api.github.com/user/repos?per_page=100&sort=updated', {
+      headers: { Authorization: 'Bearer ' + st.github.token, Accept: 'application/vnd.github+json' } });
+    if (!r.ok) return { ok: false, error: 'GitHub recusou (' + r.status + ').' };
+    const repos = await r.json();
+    return { ok: true, repos: repos.map((x) => ({ name: x.full_name, private: x.private,
+      desc: x.description || '', lang: x.language || '' })) };
+  } catch { return { ok: false, error: 'Sem conexão.' }; }
+});
 ipcMain.handle('skills:list', () => {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'skills', 'index.json'), 'utf8')); }
   catch { return []; }
