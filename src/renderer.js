@@ -6,13 +6,16 @@ const history = document.getElementById('history');
 let started = false;
 
 function emptyState() {
+  document.getElementById('main').classList.add('empty');
   const h = new Date().getHours();
   const saudacao = h < 6 ? 'Boa madrugada?' : h < 12 ? 'Bom dia?' : h < 18 ? 'Boa tarde?' : 'Papo ao luar?';
-  wrap.innerHTML = `<div class="empty"><h2><span class="star">✳</span> ${saudacao}</h2></div>`;
+  const words = saudacao.split(' ').map((w, i) =>
+    `<span class="word" style="animation-delay:${i * 0.12}s">${w}</span>`).join(' ');
+  wrap.innerHTML = `<div class="empty"><h2><span class="star">✳</span> ${words}</h2></div>`;
 }
 
 function addMsg(role, text) {
-  if (!started) { wrap.innerHTML = ''; started = true; }
+  if (!started) { wrap.innerHTML = ''; started = true; document.getElementById('main').classList.remove('empty'); }
   const el = document.createElement('div');
   el.className = 'msg ' + role;
   el.textContent = text;
@@ -31,19 +34,29 @@ function submit() {
   const text = input.value.trim();
   if (!text) return;
   input.value = ''; refresh();
+  const first = !started;
   addMsg('user', text);
+  if (!first) { reply(); return; }
   const item = document.createElement('div');
   item.className = 'chat-item on';
   item.textContent = text.slice(0, 34);
   history.querySelectorAll('.chat-item').forEach((i) => i.classList.remove('on'));
   history.prepend(item);
+  reply();
+}
+function reply() {
   const typing = addMsg('ai', '');
-  typing.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+  const t0 = Date.now();
+  typing.innerHTML = '<div class="thought"><span class="lattice">' + '<i></i>'.repeat(9) +
+    '</span><span class="shiny">Pensando…</span></div>';
   // TODO: ligar no backend/modelo do SecretHub AI.
   setTimeout(() => {
-    typing.textContent =
+    const secs = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
+    typing.innerHTML = '<div class="thought">Pensou por ' + secs + 's</div>';
+    typing.appendChild(document.createTextNode(
+
       'Recebi! O cérebro do SecretHub AI ainda está sendo ligado — em breve respondo de verdade, ' +
-      'com acesso às suas pastas, MCPs, GitHub e, com sua autorização, ao seu computador.';
+      'com acesso às suas pastas, MCPs, GitHub e, com sua autorização, ao seu computador.'));
     document.getElementById('messages').scrollTop = 1e9;
   }, 900);
 }
@@ -83,3 +96,19 @@ document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('cl
   input.placeholder = placeholders[b.dataset.mode] || placeholders.Chat;
   input.focus();
 }));
+
+const modesEl = document.getElementById('modes');
+const thumb = modesEl.querySelector('.thumb');
+function moveThumb(btn) {
+  thumb.style.left = btn.offsetLeft + 'px';
+  thumb.style.width = btn.offsetWidth + 'px';
+}
+requestAnimationFrame(() => moveThumb(modesEl.querySelector('button.on')));
+modesEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => moveThumb(b)));
+window.addEventListener('resize', () => moveThumb(modesEl.querySelector('button.on')));
+const box = document.querySelector('.composer-box');
+box.addEventListener('pointermove', (e) => {
+  const r = box.getBoundingClientRect();
+  box.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+  box.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+});
