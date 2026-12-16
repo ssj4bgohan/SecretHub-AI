@@ -648,8 +648,11 @@ function openSettings(cat) {
           <span class="val">${(document.querySelector('.ctx-meter')?.dataset.tip || '').replace('Contexto usado: ', '') || '0%'}</span></div>
       </div>`,
     tema: `<h3>Tema</h3><p class="sub">Como o app aparece pra ti. Fica salvo neste PC.</p>
-      <div class="ios-group">${[['dark','Escuro','O padrão do SecretHub AI'],['black','Preto total','Fundo 100% preto'],['gray','Cinza','Um pouco mais claro'],['light','Claro','Fundo claro, texto escuro'],['purple','Roxo','No tom da logo'],['blue','Azul noite','Azul bem escuro'],['green','Verde floresta','Verde bem escuro'],['wine','Vinho','Vermelho bem escuro']]
-        .map(([v,l,d]) => '<div class="ios-row"><div><b>' + l + '</b><small>' + d + '</small></div>' +
+      <div class="ios-group">${[['dark','Escuro','O padrão do SecretHub AI','#171716','#1f1f1e'],['black','Preto total','Fundo 100% preto','#050505','#000'],['gray','Cinza','Um pouco mais claro','#232322','#2b2b2a'],['light','Claro','Fundo claro, texto escuro','#ececea','#f5f5f2'],['purple','Roxo','No tom da logo','#120d19','#17121f'],['blue','Azul noite','Azul bem escuro','#0c1118','#10161f'],['green','Verde floresta','Verde bem escuro','#0c120d','#101711'],['wine','Vinho','Vermelho bem escuro','#140c0f','#1b1114']]
+        .map(([v,l,d,side,main]) => '<div class="ios-row"><span class="theme-preview">' +
+          '<i class="pv-side" style="background:' + side + '"></i>' +
+          '<i class="pv-main" style="background:' + main + '"></i></span>' +
+          '<div><b>' + l + '</b><small>' + d + '</small></div>' +
           '<button data-theme="' + v + '">' + (theme === v ? 'Atual' : 'Usar') + '</button></div>').join('')}
       </div>`,
     memoria: `<h3>Memória</h3><p class="sub">Tudo que tu conversa, a IA vai anotando aqui pra lembrar depois.</p>
