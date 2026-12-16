@@ -395,10 +395,10 @@
   .chat-menu button.danger { color:#ff6961; }
 
   body.theme-black { background:#000; }
-  body.theme-black aside { background:#050505; }
+  body.theme-black > aside { background:#050505; }
   body.theme-black main { background:#000; }
   body.theme-gray { background:#2b2b2a; }
-  body.theme-gray aside { background:#232322; }
+  body.theme-gray > aside { background:#232322; }
   body.theme-gray main { background:#2b2b2a; }
   .settings-overlay { position:fixed; inset:0; z-index:105; display:none; place-items:center;
     background:rgba(0,0,0,.55); backdrop-filter:blur(10px); }
@@ -458,20 +458,43 @@
   .usage-bar i { display:block; height:100%; border-radius:99px; background:#f2f2f0; }
 
   body.theme-light { background:#f5f5f2; color:#1c1c1a; }
-  body.theme-light aside { background:#ececea; color:#1c1c1a; }
+  body.theme-light > aside { background:#ececea; color:#1c1c1a; }
   body.theme-light main { background:#f5f5f2; }
   body.theme-purple { background:#17121f; }
-  body.theme-purple aside { background:#120d19; }
+  body.theme-purple > aside { background:#120d19; }
   body.theme-purple main { background:#17121f; }
   body.theme-blue { background:#10161f; }
-  body.theme-blue aside { background:#0c1118; }
+  body.theme-blue > aside { background:#0c1118; }
   body.theme-blue main { background:#10161f; }
   body.theme-green { background:#101711; }
-  body.theme-green aside { background:#0c120d; }
+  body.theme-green > aside { background:#0c120d; }
   body.theme-green main { background:#101711; }
   body.theme-wine { background:#1b1114; }
-  body.theme-wine aside { background:#140c0f; }
+  body.theme-wine > aside { background:#140c0f; }
   body.theme-wine main { background:#1b1114; }
+
+  body.theme-light .msg.user { background:#e4e4e0; color:#1c1c1a; }
+  body.theme-light .composer { background:#fff; border-color:#d8d8d2; color:#1c1c1a; }
+  body.theme-light textarea { color:#1c1c1a; }
+  body.theme-light .chat-item, body.theme-light .label, body.theme-light .user-row { color:#33332f; }
+  body.theme-light .chat-item:hover, body.theme-light .user-row:hover { background:#dededa; }
+  body.theme-light .mode-bar { background:rgba(0,0,0,.06); }
+  body.theme-light .mode-item { color:#55554f; }
+  body.theme-light .greeting { color:#1c1c1a; }
+  body.theme-light .settings { background:rgba(250,250,248,.95); color:#1c1c1a; }
+  body.theme-light .set-side { background:rgba(0,0,0,.04); }
+  body.theme-light .set-cat { color:#1c1c1a; }
+  body.theme-light .set-cat.on { background:rgba(0,0,0,.1); }
+  body.theme-light .ios-group { background:#fff; border-color:rgba(0,0,0,.08); }
+  body.theme-light .ios-row + .ios-row { border-top-color:rgba(0,0,0,.08); }
+  body.theme-light .ios-row button { background:rgba(0,0,0,.08); color:#1c1c1a; }
+  .theme-preview { width:76px; height:52px; flex:none; border-radius:12px; overflow:hidden;
+    display:flex; border:.5px solid rgba(255,255,255,.18); }
+  .theme-preview i { display:block; height:100%; }
+  .theme-preview .pv-side { width:30%; }
+  .theme-preview .pv-main { flex:1; position:relative; }
+  .theme-preview .pv-main::after { content:''; position:absolute; left:8px; right:8px; bottom:7px;
+    height:11px; border-radius:6px; background:rgba(127,127,127,.45); }
 </style>
 </head>
 <body>
