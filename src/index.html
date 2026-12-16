@@ -292,12 +292,30 @@
   /* seletor integrado na caixa */
   .glide-select__trigger { background:transparent; min-width:0; height:34px; padding:0 8px 0 10px; }
   .glide-select__trigger:hover, .glide-select__trigger[aria-expanded='true'] { background:#333331; }
+
+  .folder-chip { display:inline-flex; align-items:center; gap:7px; max-width:260px;
+    background:rgba(124,58,237,.16); border:1px solid rgba(124,58,237,.45); color:#e9d5ff;
+    font-size:13px; font-weight:600; padding:6px 12px; border-radius:99px; }
+  .folder-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .folder-chip button { background:none; border:0; color:#c4b5fd; cursor:pointer; padding:0; display:grid; place-items:center; }
+  /* alerta iOS dark, melhorado */
+  .ios-alert { background:rgba(44,44,46,.88); backdrop-filter:blur(24px) saturate(1.4);
+    border:.5px solid rgba(255,255,255,.14); color:#fff; border-radius:16px;
+    box-shadow:0 24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08); }
+  .ios-alert p { color:rgba(235,235,245,.78); }
+  .ios-alert .btns { border-top:.5px solid rgba(255,255,255,.16); }
+  .ios-alert .btns button { color:#0a84ff; }
+  .ios-alert .btns button + button { border-top:.5px solid rgba(255,255,255,.16); }
+  .ios-alert .btns button:active { background:rgba(255,255,255,.1); }
+  .ios-alert .btns button.destructive { color:#ff453a; }
+  .ios-overlay { background:rgba(0,0,0,.55); backdrop-filter:blur(10px); }
 </style>
 </head>
 <body>
   <div class="titlebar">
     <button class="win-btn no-drag" id="collapseBtn" data-tip="Recolher sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg></button>
-    <div class="spacer"></div>
+    <div class="folder-chip" id="folderChip" hidden></div>
+          <div class="spacer"></div>
     <button class="win-btn" id="winMin"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
     <button class="win-btn" id="winMax"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
     <button class="win-btn close" id="winClose"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
