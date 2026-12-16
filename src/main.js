@@ -227,7 +227,7 @@ ipcMain.handle('auth:activate', async (_e, key) => {
     const data = await r.json().catch(() => ({}));
     if (!data.ok) return { ok: false, error: data.error || 'Key recusada.' };
     st.activation = { id: st.discord.id, username: data.username || st.discord.username,
-      avatar: data.avatar || st.discord.avatar, expiresAt: data.expiresAt || null, at: Date.now() };
+      avatar: data.avatar || st.discord.avatar, expiresAt: data.expiresAt || null, tags: data.tags || [], at: Date.now() };
     writeState(st);
     return { ok: true, activation: st.activation };
   } catch { return { ok: false, error: 'Servidor fora do ar. Tenta de novo em instantes.' }; }
@@ -244,7 +244,9 @@ ipcMain.handle('auth:check', async () => {
     });
     const data = await r.json().catch(() => ({}));
     if (data.ok && data.expiresAt) {
-      st.activation.expiresAt = data.expiresAt; writeState(st);
+      st.activation.expiresAt = data.expiresAt;
+      if (data.tags) st.activation.tags = data.tags;
+      writeState(st);
     }
     return data;
   } catch { return { ok: true, offline: true }; }
