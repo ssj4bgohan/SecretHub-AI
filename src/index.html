@@ -393,6 +393,40 @@
     font-size:13.5px; font-weight:500; padding:9px 11px; border-radius:10px; cursor:pointer; }
   .chat-menu button:hover { background:#333331; }
   .chat-menu button.danger { color:#ff6961; }
+
+  body.theme-black { background:#000; }
+  body.theme-black aside { background:#050505; }
+  body.theme-black main { background:#000; }
+  body.theme-gray { background:#2b2b2a; }
+  body.theme-gray aside { background:#232322; }
+  body.theme-gray main { background:#2b2b2a; }
+  .settings-overlay { position:fixed; inset:0; z-index:105; display:none; place-items:center;
+    background:rgba(0,0,0,.55); backdrop-filter:blur(10px); }
+  .settings-overlay.open { display:grid; }
+  .settings { width:min(560px,92vw); max-height:86vh; overflow:auto; border-radius:22px;
+    background:rgba(34,34,32,.92); backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.16); box-shadow:0 30px 80px rgba(0,0,0,.6); color:#ececec; }
+  .settings header { display:flex; align-items:center; gap:14px; padding:22px 24px 6px; }
+  .settings header img { width:52px; height:52px; border-radius:50%; object-fit:cover; }
+  .settings header h2 { margin:0; font-size:20px; }
+  .settings header p { margin:2px 0 0; color:#a7a7a1; font-size:13.5px; }
+  .settings .close-x { margin-left:auto; width:30px; height:30px; border-radius:50%; border:0;
+    background:rgba(255,255,255,.1); color:#fff; cursor:pointer; font-size:15px; }
+  .settings section { padding:14px 24px 4px; }
+  .settings h4 { margin:0 0 10px; font-size:12px; letter-spacing:.8px; text-transform:uppercase; color:#8e8e88; }
+  .set-row { display:flex; align-items:center; gap:12px; padding:12px 14px; margin-bottom:8px;
+    background:rgba(255,255,255,.05); border:.5px solid rgba(255,255,255,.08); border-radius:14px; }
+  .set-row div { flex:1; }
+  .set-row b { display:block; font-size:14.5px; }
+  .set-row small { color:#a7a7a1; font-size:12.5px; }
+  .set-row button { border:0; border-radius:10px; padding:8px 14px; font-weight:600; cursor:pointer;
+    background:rgba(255,255,255,.12); color:#fff; }
+  .set-row button.danger { background:rgba(255,69,58,.16); color:#ff6961; }
+  .theme-opts { display:flex; gap:8px; }
+  .theme-opts button { border:.5px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);
+    color:#ececec; border-radius:12px; padding:10px 14px; cursor:pointer; font-weight:600; }
+  .theme-opts button.on { background:#f2f2f0; color:#111; }
+  .settings footer { padding:16px 24px 22px; }
 </style>
 </head>
 <body>
@@ -471,6 +505,7 @@
     <div class="ios-alert" id="iosAlert"></div>
   </div>
   <div class="toasts" id="toasts"></div>
+  <div class="settings-overlay" id="settingsOverlay"><div class="settings" id="settingsBox"></div></div>
   <script src="renderer.js"></script>
 </body>
 </html>
