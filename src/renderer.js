@@ -589,7 +589,7 @@ function chatMenu(chat, anchor) {
 // ===== Configurações (clicar no nick) =====
 document.querySelector('.user-row').addEventListener('click', () => openSettings('conta'));
 function openSettings(cat) {
-  if (!['conta','uso','tema','memoria','sobre','admin'].includes(cat)) cat = 'conta';
+  if (!['conta','uso','tema','memoria','sobre','admin','skills'].includes(cat)) cat = 'conta';
   const u = currentUser || { username: 'Visitante' };
   const chats = store.chats;
   const msgs = chats.reduce((n, c) => n + c.messages.length, 0);
@@ -605,6 +605,7 @@ function openSettings(cat) {
     ['conta', 'Conta', icon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>')],
     ['uso', 'Uso', icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
     ['tema', 'Tema', icon('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>')],
+    ['skills', 'Skills', icon('<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/>')],
     ['memoria', 'Memória', icon('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')],
     ...(isOwner ? [['admin', 'Admin', icon('<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/>')]] : []),
     ['sobre', 'Sobre', icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')],
@@ -646,6 +647,8 @@ function openSettings(cat) {
           '<div><b>' + l + '</b><small>' + d + '</small></div>' +
           '<button data-theme="' + v + '">' + (theme === v ? 'Atual' : 'Usar') + '</button></div>').join('')}
       </div>`,
+    skills: `<h3>Skills</h3><p class="sub">Conhecimento que a IA carrega sozinha conforme o modo. Desliga o que não quiser.</p>
+      <div class="ios-group" id="skillsList"><div class="ios-row"><div><b>Carregando skills…</b></div></div></div>`,
     memoria: `<h3>Memória</h3><p class="sub">Tudo que tu conversa, a IA vai anotando aqui pra lembrar depois.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>${aiMemory().length} anotaç${aiMemory().length === 1 ? 'ão' : 'ões'}</b>
@@ -683,6 +686,7 @@ function openSettings(cat) {
   const sn = box.querySelector('#setNick'); if (sn) sn.textContent = u.username;
   document.getElementById('settingsOverlay').classList.add('open');
   if (cat === 'admin') loadAdmin(box);
+  if (cat === 'skills') loadSkills(box);
   box.querySelectorAll('[data-cat]').forEach((b) =>
     b.addEventListener('click', () => openSettings(b.dataset.cat)));
   box.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
@@ -788,6 +792,44 @@ async function loadAdmin(box) {
     else mk('Banir', 'banir', true);
     mk('Resetar uso', 'resetar-uso');
     mk('Revogar key', 'revogar-key', true);
+    list.appendChild(row);
+  });
+}
+
+function skillsOff() { try { return JSON.parse(localStorage.getItem('sh-skills-off') || '[]'); } catch { return []; } }
+async function loadSkills(box) {
+  const list = box.querySelector('#skillsList');
+  const skills = await window.secrethub.skillsList();
+  const off = skillsOff();
+  const packs = { roblox: 'Roblox Studio (MCP)', code: 'Programação (Git e Pastas)', design: 'Design e testes' };
+  list.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'ios-row';
+  head.innerHTML = '<div><b>' + skills.length + ' skills instaladas</b><small>' +
+    (skills.length - off.length) + ' ativas · a IA lê a skill certa antes de agir</small></div>';
+  list.appendChild(head);
+  let lastPack = '';
+  skills.forEach((sk) => {
+    if (sk.pack !== lastPack) {
+      lastPack = sk.pack;
+      const h = document.createElement('div');
+      h.className = 'ios-row';
+      h.innerHTML = '<div><b>' + packs[sk.pack] + '</b></div>';
+      list.appendChild(h);
+    }
+    const row = document.createElement('div');
+    row.className = 'ios-row';
+    const on = !off.includes(sk.name);
+    row.innerHTML = '<div><b></b><small></small></div>' +
+      '<button>' + (on ? 'Ativa' : 'Desligada') + '</button>';
+    row.querySelector('b').textContent = sk.name;
+    row.querySelector('small').textContent = sk.desc || sk.modes.join(' · ');
+    row.querySelector('button').addEventListener('click', () => {
+      let cur = skillsOff();
+      cur = on ? [...cur, sk.name] : cur.filter((x) => x !== sk.name);
+      localStorage.setItem('sh-skills-off', JSON.stringify(cur));
+      loadSkills(box);
+    });
     list.appendChild(row);
   });
 }

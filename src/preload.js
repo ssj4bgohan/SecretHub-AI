@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('secrethub', {
   authState: () => ipcRenderer.invoke('auth:state'),
   authLogin: () => ipcRenderer.invoke('auth:login'),
   authActivate: (key) => ipcRenderer.invoke('auth:activate', key),
+  skillsList: () => ipcRenderer.invoke('skills:list'),
   adminApi: (action, targetId) => ipcRenderer.invoke('admin:api', action, targetId),
   authCheck: () => ipcRenderer.invoke('auth:check'),
   authLogout: () => ipcRenderer.invoke('auth:logout'),
