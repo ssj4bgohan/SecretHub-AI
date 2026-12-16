@@ -206,6 +206,23 @@ ipcMain.handle('auth:activate', async (_e, key) => {
     return { ok: true, activation: st.activation };
   } catch { return { ok: false, error: 'Servidor fora do ar. Tenta de novo em instantes.' }; }
 });
+ipcMain.handle('auth:check', async () => {
+  const st = readState();
+  if (!st.discord || !st.activation) return { ok: false, none: true };
+  if (st.activation.expiresAt && Date.now() >= st.activation.expiresAt)
+    return { ok: false, expired: true };
+  try {
+    const r = await fetch(LICENSE_API + '/api/check', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ discordId: st.discord.id, expiresAt: st.activation.expiresAt }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (data.ok && data.expiresAt) {
+      st.activation.expiresAt = data.expiresAt; writeState(st);
+    }
+    return data;
+  } catch { return { ok: true, offline: true }; }
+});
 ipcMain.handle('auth:logout', () => {
   const st = readState();
   delete st.discord; delete st.activation;

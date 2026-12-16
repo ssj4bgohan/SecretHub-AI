@@ -730,3 +730,36 @@ function applyTheme() {
     document.body.classList.toggle('theme-' + v, theme === v));
 }
 applyTheme();
+
+// Desconecta NA HORA quando o tempo acaba / ban / key revogada
+let kicked = false;
+async function kickOut(reason) {
+  if (kicked) return; kicked = true;
+  await window.secrethub.authLogout();
+  currentUser = null;
+  closeSettings();
+  document.querySelector('.user-row').innerHTML =
+    '<div class="avatar">?</div><div><b>Visitante</b> <small>· Inicial</small></div>';
+  toast(reason, 'error');
+  askDiscordCard();
+  setTimeout(() => { kicked = false; }, 3000);
+}
+setInterval(async () => {
+  if (!currentUser) return;
+  if (currentUser.expiresAt && Date.now() >= currentUser.expiresAt)
+    return kickOut('Teu tempo acabou. Renova no servidor pra continuar.');
+  const r = await window.secrethub.authCheck().catch(() => null);
+  if (!r || r.none) return;
+  if (r.banned) return kickOut('Conta banida do SecretHub AI.');
+  if (r.revoked) return kickOut('Tua key foi revogada pelo admin.');
+  if (r.expired) return kickOut('Teu tempo acabou. Renova no servidor pra continuar.');
+  if (r.ok && r.expiresAt) currentUser.expiresAt = r.expiresAt;
+  if (r.ok && r.usageResetAt) {
+    const seen = Number(localStorage.getItem('sh-usage-reset') || 0);
+    if (r.usageResetAt > seen) {
+      localStorage.setItem('sh-usage-reset', String(r.usageResetAt));
+      localStorage.removeItem('sh-usage');
+      toast('Teu uso foi resetado pelo admin.', 'success');
+    }
+  }
+}, 5000);
