@@ -373,6 +373,12 @@
   @keyframes toastIn { from { opacity:0; transform:translateY(-12px) scale(.96); } to { opacity:1; transform:none; } }
   .toast.out { opacity:0; transform:translateY(-8px); transition:opacity .25s, transform .25s; }
   .user-row img.avatar-img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
+
+  .ios-alert .key-input { width:calc(100% - 36px); box-sizing:border-box; margin:0 18px 16px; padding:11px;
+    text-align:center; background:rgba(255,255,255,.08); border:.5px solid rgba(255,255,255,.2);
+    border-radius:10px; color:#fff; font-size:15px; letter-spacing:1px; outline:none; text-transform:uppercase; }
+  .ios-alert .login-avatar { width:52px; height:52px; border-radius:50%; object-fit:cover; margin-bottom:10px; }
+  .ios-alert .login-logo { width:52px; height:52px; border-radius:14px; object-fit:cover; margin-bottom:10px; }
 </style>
 </head>
 <body>
@@ -450,17 +456,6 @@
   <script src="renderer.js"></script>
   <div class="ios-overlay" id="iosOverlay">
     <div class="ios-alert" id="iosAlert"></div>
-  </div>
-  <div class="login-overlay" id="loginOverlay" hidden>
-    <div class="login-card">
-      <img src="assets/logo.png" alt="">
-      <h2>SecretHub AI</h2>
-      <p id="loginText">Entra com teu Discord e cola tua key pessoal.<br>Plano de R$ 10,00/mês.</p>
-      <div class="login-user" id="loginUser" hidden></div>
-      <button class="login-discord" id="loginDiscord">Entrar com Discord</button>
-      <input class="login-key" id="loginKey" placeholder="SH-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
-      <button class="login-enter" id="loginEnter">Ativar e entrar</button>
-    </div>
   </div>
   <div class="toasts" id="toasts"></div>
 </body>

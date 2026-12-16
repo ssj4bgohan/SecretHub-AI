@@ -218,10 +218,10 @@ function addCard(html) {
 }
 
 
-function iosAlert(title, text, buttons) {
+function iosAlert(title, text, buttons, extraHtml) {
   const overlay = document.getElementById('iosOverlay');
   const box = document.getElementById('iosAlert');
-  box.innerHTML = `<div class="body"><h3>${title}</h3><p>${text}</p></div>
+  box.innerHTML = `<div class="body">${extraHtml || ''}<h3>${title}</h3><p>${text}</p></div>
     <div class="btns">${buttons.map((b, i) =>
       `<button data-i="${i}" class="${b.cls || ''}">${b.label}</button>`).join('')}</div>`;
   overlay.classList.add('open');
@@ -413,38 +413,45 @@ function showUser(u) {
 }
 async function initAuth() {
   const st = await window.secrethub.authState();
-  const overlay = document.getElementById('loginOverlay');
   if (st.activation && (!st.activation.expiresAt || Date.now() < st.activation.expiresAt)) {
     showUser(st.activation);
-    overlay.hidden = true;
     window.secrethub.rpc('SecretHub AI');
     return;
   }
-  overlay.hidden = false;
-  if (st.discord) {
-    const lu = document.getElementById('loginUser');
-    lu.hidden = false;
-    lu.innerHTML = (st.discord.avatar ? '<img src="' + st.discord.avatar + '" alt="">' : '') + '<span></span>';
-    lu.querySelector('span').textContent = st.discord.username;
-    document.getElementById('loginDiscord').textContent = 'Trocar de conta';
-  }
   if (st.activation?.expiresAt && Date.now() >= st.activation.expiresAt)
     toast('Teu plano venceu. Renova no servidor e cola a key nova.', 'error');
+  if (!st.discord) return askDiscordCard();
+  askKeyCard(st.discord);
 }
-document.getElementById('loginDiscord').addEventListener('click', async () => {
-  const r = await window.secrethub.authLogin();
-  if (!r.ok) return toast(r.error || 'Login falhou.', 'error');
-  toast('Discord conectado: ' + r.discord.username, 'success');
-  initAuth();
-});
-document.getElementById('loginEnter').addEventListener('click', async () => {
-  const key = document.getElementById('loginKey').value.trim();
-  if (!key) return toast('Cola tua key primeiro.', 'error');
-  const r = await window.secrethub.authActivate(key);
-  if (!r.ok) return toast(r.error || 'Key recusada.', 'error');
-  toast('Bem-vindo, ' + r.activation.username + '!', 'success');
-  initAuth();
-});
+function askDiscordCard() {
+  iosAlert('Entrar no SecretHub AI',
+    'Primeiro entra com teu Discord. Depois a gente pede tua key pessoal do plano de R$ 10,00/mês.',
+    [{ label: 'Entrar com Discord', cls: 'bold', fn: async () => {
+        const r = await window.secrethub.authLogin();
+        if (!r.ok) { toast(r.error || 'Login falhou.', 'error'); return askDiscordCard(); }
+        toast('Discord conectado: ' + r.discord.username, 'success');
+        askKeyCard(r.discord);
+      } }],
+    '<img class="login-logo" src="assets/logo.png" alt="">');
+}
+function askKeyCard(discord) {
+  iosAlert('Cola tua key, ' + discord.username,
+    'A key é pessoal, presa à tua conta, e vale 30 dias. Se outra pessoa tentar usar, dá erro.',
+    [
+      { label: 'Ativar e entrar', cls: 'bold', fn: async () => {
+          const key = document.getElementById('iosKeyInput')?.value.trim();
+          if (!key) { toast('Cola tua key primeiro.', 'error'); return askKeyCard(discord); }
+          const r = await window.secrethub.authActivate(key);
+          if (!r.ok) { toast(r.error || 'Key recusada.', 'error'); return askKeyCard(discord); }
+          toast('Bem-vindo, ' + r.activation.username + '!', 'success');
+          initAuth();
+        } },
+      { label: 'Trocar de conta', fn: async () => { await window.secrethub.authLogout(); askDiscordCard(); } },
+    ],
+    (discord.avatar ? '<img class="login-avatar" src="' + discord.avatar + '" alt="">' : '') +
+    '<input class="key-input" id="iosKeyInput" placeholder="SH-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">');
+  setTimeout(() => document.getElementById('iosKeyInput')?.focus(), 60);
+}
 initAuth();
 
 // ===== Histórico e contexto reais (persistidos) =====
