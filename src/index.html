@@ -4,30 +4,149 @@
 <meta charset="utf-8">
 <title>SecretHub AI</title>
 <style>
-  * { box-sizing: border-box; margin: 0; font-family: system-ui, sans-serif; }
-  body { background: #0a0614; color: #f3efff; height: 100vh; display: flex; }
-  aside { width: 240px; padding: 20px 14px; border-right: 1px solid #2a1152; display: flex; flex-direction: column; gap: 6px; }
-  h1 { font-size: 20px; margin: 4px 8px 16px; }
-  h1 span { color: #a78bfa; }
-  .item { padding: 10px 12px; border-radius: 12px; color: #c9bdf5; cursor: pointer; }
-  .item:hover, .item.on { background: #1c0b38; color: #fff; }
-  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
-  main p { color: #9d8fd0; max-width: 520px; line-height: 1.5; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+  html, body { height: 100%; }
+  body { background: #08040f; color: #f3efff; display: flex; overflow: hidden; }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: #2a1152; border-radius: 8px; }
+  aside.left { width: 252px; flex: none; display: flex; flex-direction: column;
+    background: linear-gradient(180deg,#0d0620,#08040f); border-right: 1px solid #22104a; padding: 18px 14px 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; }
+  .brand img { width: 38px; height: 38px; border-radius: 11px; }
+  .brand b { font-size: 17px; } .brand b span { color: #a78bfa; }
+  .brand small { display: block; color: #8b7bb8; font-size: 11px; font-weight: 400; }
+  .new-chat { display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg,#7c3aed,#a855f7); color: #fff; border: 0; padding: 11px;
+    border-radius: 13px; font-size: 14px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 6px 22px rgba(124,58,237,.35); transition: transform .15s; }
+  .new-chat:hover { transform: translateY(-1px); }
+  .label { color: #6f5ea8; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; padding: 20px 10px 8px; }
+  .nav-item, .chat-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+    color: #c9bdf5; font-size: 14px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-item:hover, .chat-item:hover { background: #170a33; color: #fff; }
+  .nav-item.on, .chat-item.on { background: #22104a; color: #fff; }
+  .history { flex: 1; overflow-y: auto; }
+  .user-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px;
+    background: #120826; border: 1px solid #22104a; margin-top: 12px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#7c3aed,#d946ef);
+    display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .user-card b { font-size: 13px; display: block; } .user-card small { color: #8b7bb8; font-size: 11px; }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0;
+    background: radial-gradient(900px 500px at 50% -10%, #1c0b38 0%, #08040f 60%); }
+  .topbar { height: 58px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 22px; border-bottom: 1px solid #1a0b38; }
+  .model-pill { display: flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px;
+    background: #150a30; border: 1px solid #2a1152; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
+  .spacer { flex: 1; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 11px; border: 1px solid #2a1152; background: #120826;
+    color: #c9bdf5; display: grid; place-items: center; cursor: pointer; }
+  #messages { flex: 1; overflow-y: auto; padding: 28px 24px; }
+  .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .empty { text-align: center; padding-top: 8vh; }
+  .empty img { width: 84px; height: 84px; border-radius: 24px; box-shadow: 0 18px 50px rgba(124,58,237,.45); }
+  .empty h2 { font-size: 28px; margin: 20px 0 8px; }
+  .empty p { color: #9d8fd0; line-height: 1.55; max-width: 520px; margin: 0 auto; }
+  .suggestions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 640px; margin: 30px auto 0; }
+  .sug { text-align: left; padding: 15px 16px; border-radius: 16px; cursor: pointer;
+    background: rgba(21,10,48,.65); border: 1px solid #2a1152; color: #e6defc; font-size: 14px; line-height: 1.45; }
+  .sug:hover { border-color: #7c3aed; }
+  .sug b { display: block; font-size: 13px; color: #a78bfa; margin-bottom: 4px; }
+  .msg { display: flex; gap: 12px; }
+  .msg .who { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; overflow: hidden; }
+  .msg .who img { width: 100%; height: 100%; object-fit: cover; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg.user .who { background: linear-gradient(135deg,#7c3aed,#d946ef); font-weight: 700; font-size: 12px; }
+  .bubble { padding: 13px 16px; border-radius: 18px; line-height: 1.6; font-size: 15px;
+    background: #150a30; border: 1px solid #22104a; max-width: 85%; white-space: pre-wrap; word-break: break-word; }
+  .msg.user .bubble { background: linear-gradient(135deg,#5b21b6,#7c3aed); border-color: transparent; }
+  .typing { display: flex; gap: 5px; padding: 4px 2px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #a78bfa; animation: bounce 1s infinite; }
+  .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+  @keyframes bounce { 0%,100%{transform:translateY(0);opacity:.5} 50%{transform:translateY(-5px);opacity:1} }
+  .composer { flex: none; padding: 14px 24px 20px; }
+  .composer-box { max-width: 780px; margin: 0 auto; display: flex; align-items: flex-end; gap: 10px;
+    background: #120826; border: 1px solid #2a1152; border-radius: 20px; padding: 10px 10px 10px 18px; }
+  .composer-box:focus-within { border-color: #7c3aed; box-shadow: 0 0 0 4px rgba(124,58,237,.18); }
+  textarea { flex: 1; background: none; border: 0; outline: 0; resize: none; color: #fff;
+    font-size: 15px; line-height: 1.5; max-height: 160px; padding: 7px 0; }
+  textarea::placeholder { color: #6f5ea8; }
+  .send { width: 40px; height: 40px; flex: none; border: 0; border-radius: 13px; cursor: pointer;
+    background: linear-gradient(135deg,#7c3aed,#a855f7); color: #fff; display: grid; place-items: center; }
+  .send:disabled { opacity: .35; cursor: default; }
+  .hint { text-align: center; color: #5d4c94; font-size: 12px; margin-top: 10px; }
+  aside.right { width: 292px; flex: none; display: flex; flex-direction: column; gap: 14px;
+    background: linear-gradient(180deg,#0d0620,#08040f); border-left: 1px solid #22104a; padding: 18px 16px; overflow-y: auto; }
+  aside.right h3 { font-size: 12px; letter-spacing: 1.2px; color: #6f5ea8; text-transform: uppercase; }
+  .card { background: #120826; border: 1px solid #22104a; border-radius: 16px; padding: 15px; }
+  .card .row { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; color: #d9d0f7; }
+  .card .row small { margin-left: auto; color: #8b7bb8; font-size: 12px; }
+  .status { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #4b3a7d; }
+  .plan-bar { height: 8px; border-radius: 99px; background: #22104a; overflow: hidden; margin: 10px 0 7px; }
+  .plan-bar i { display: block; height: 100%; width: 32%; background: linear-gradient(90deg,#7c3aed,#d946ef); }
+  .card p { color: #9d8fd0; font-size: 13px; line-height: 1.55; }
+  .ghost-btn { width: 100%; padding: 10px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 13px;
+    background: #1c0b38; color: #c9bdf5; border: 1px solid #2a1152; margin-top: 8px; }
+  .ghost-btn:hover { color: #fff; border-color: #7c3aed; }
 </style>
 </head>
 <body>
-  <aside>
-    <h1>Secret<span>Hub</span> AI</h1>
-    <div class="item on">Chat</div>
-    <div class="item">Pastas</div>
-    <div class="item">MCPs</div>
-    <div class="item">SecretHub Code</div>
-    <div class="item">SecretHub Control</div>
+  <aside class="left">
+    <div class="brand">
+      <img src="assets/logo.png" alt="SecretHub">
+      <div><b>Secret<span>Hub</span> AI</b><small>para desenvolvedores</small></div>
+    </div>
+    <button class="new-chat" id="newChat">+ Nova conversa</button>
+    <div class="label">FERRAMENTAS</div>
+    <div class="nav-item on">Chat</div>
+    <div class="nav-item">Pastas</div>
+    <div class="nav-item">MCPs</div>
+    <div class="nav-item">SecretHub Code</div>
+    <div class="nav-item">SecretHub Control</div>
+    <div class="label">CONVERSAS</div>
+    <div class="history" id="history"></div>
+    <div class="user-card">
+      <div class="avatar">?</div>
+      <div><b>Visitante</b><small>Plano inicial</small></div>
+    </div>
   </aside>
+
   <main>
-    <h2>Olá, como podemos te ajudar?</h2>
-    <p>Gerencie pastas, conecte MCPs do Roblox Studio e Blender, trabalhe nos seus repositórios do GitHub e deixe a IA agir no seu computador — sempre com a sua autorização.</p>
+    <div class="topbar">
+      <div class="model-pill"><span class="dot"></span>SecretHub AI ▾</div>
+      <div class="spacer"></div>
+      <button class="icon-btn" title="Configurações">⚙</button>
+    </div>
+    <div id="messages"><div class="wrap" id="wrap"></div></div>
+    <div class="composer">
+      <div class="composer-box">
+        <textarea id="input" rows="1" placeholder="Pergunte qualquer coisa..."></textarea>
+        <button class="send" id="send" disabled>↑</button>
+      </div>
+      <div class="hint">Enter envia · Shift+Enter quebra linha</div>
+    </div>
   </main>
+
+  <aside class="right">
+    <h3>Contexto</h3>
+    <div class="card">
+      <div class="row"><span class="status"></span>Pasta do projeto<small>nenhuma</small></div>
+      <div class="row"><span class="status"></span>GitHub<small>desconectado</small></div>
+      <div class="row"><span class="status"></span>Control<small>desligado</small></div>
+      <button class="ghost-btn">Adicionar pasta</button>
+    </div>
+    <h3>MCPs conectados</h3>
+    <div class="card">
+      <div class="row"><span class="status"></span>Roblox Studio<small>offline</small></div>
+      <div class="row"><span class="status"></span>Blender<small>offline</small></div>
+      <button class="ghost-btn">Conectar MCP</button>
+    </div>
+    <h3>Plano</h3>
+    <div class="card">
+      <p><b style="color:#fff">Inicial</b> · uso do mês</p>
+      <div class="plan-bar"><i></i></div>
+      <p>32% utilizado</p>
+    </div>
+  </aside>
   <script src="renderer.js"></script>
 </body>
 </html>
