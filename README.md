@@ -13,7 +13,7 @@ Aplicativo de IA para PC, feito principalmente para desenvolvedores.
 
 ## Planos
 
-O aplicativo terá um valor de aquisição de **R$ 5,00** e planos de utilização, porque manter a API funcionando gera custos de processamento e consumo de modelos. Os planos terão limites diferentes de acordo com a necessidade de cada pessoa.
+O aplicativo terá um valor de aquisição de **R$ 10,00** e planos de utilização, porque manter a API funcionando gera custos de processamento e consumo de modelos. Os planos terão limites diferentes de acordo com a necessidade de cada pessoa.
 
 ## Desenvolvimento
 
