@@ -1,7 +1,7 @@
 {
   "name": "secrethub-ai",
   "version": "0.1.0",
-  "description": "SecretHub AI — aplicativo de IA para desenvolvedores",
+  "description": "SecretHub AI \u2014 aplicativo de IA para desenvolvedores",
   "main": "src/main.js",
   "author": "SecretHub",
   "license": "UNLICENSED",
@@ -17,7 +17,20 @@
   "build": {
     "appId": "com.secrethub.ai",
     "productName": "SecretHub AI",
-    "files": ["src/**/*", "package.json"],
-    "win": { "target": "portable" }
+    "compression": "maximum",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "portable": {
+      "artifactName": "SecretHub-AI.${ext}"
+    },
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    }
   }
 }
