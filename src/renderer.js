@@ -43,7 +43,10 @@ function reply() {
   const typing = addMsg('ai', '');
   const t0 = Date.now();
   typing.innerHTML = '<div class="thought"><span class="lattice">' + '<i></i>'.repeat(9) +
-    '</span><span class="shiny">Pensando…</span></div>';
+    '</span><span class="shiny">Pensando…</span></div>' +
+    '<div class="skel skel-chat" style="width:72%"></div>' +
+    '<div class="skel skel-chat" style="width:54%"></div>' +
+    '<div class="skel skel-chat" style="width:63%"></div>';
   // TODO: ligar no backend/modelo do SecretHub AI.
   setTimeout(() => {
     const secs = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
@@ -206,6 +209,12 @@ let currentFolder = null;
 function modeNow() { return document.querySelector('.mode-item.on')?.dataset.mode || 'Chat'; }
 function startChat() {
   if (!started) { wrap.innerHTML = ''; started = true; document.getElementById('main').classList.remove('empty'); }
+}
+function skeletonChat() {
+  const el = addCard('<div class="skel skel-chat" style="width:72%"></div>' +
+    '<div class="skel skel-chat" style="width:54%"></div>' +
+    '<div class="skel skel-chat" style="width:63%"></div>');
+  return el;
 }
 function addCard(html) {
   startChat();
@@ -608,7 +617,7 @@ function openSettings(cat) {
           '<button data-theme="' + v + '">' + (theme === v ? 'Atual' : 'Usar') + '</button></div>').join('')}
       </div>`,
     skills: `<h3>Skills</h3><p class="sub">Conhecimento que a IA carrega sozinha conforme o modo. Desliga o que não quiser.</p>
-      <div class="ios-group" id="skillsList"><div class="ios-row"><div><b>Carregando skills…</b></div></div></div>`,
+      <div class="ios-group" id="skillsList"></div>`,
     memoria: `<h3>Memória</h3><p class="sub">Tudo que você conversa, a IA vai anotando aqui para lembrar depois.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>${aiMemory().length} anotaç${aiMemory().length === 1 ? 'ão' : 'ões'}</b>
@@ -625,7 +634,7 @@ function openSettings(cat) {
         <small>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens</small></div>
         <button class="danger" id="setWipe">Apagar histórico</button></div></div>`,
     admin: `<h3>Admin</h3><p class="sub">Só o seu perfil vê isso. Banir e revogar desconecta na hora.</p>
-      <div class="ios-group" id="adminList"><div class="ios-row"><div><b>Carregando usuários…</b></div></div></div>`,
+      <div class="ios-group" id="adminList"></div>`,
     sobre: `<h3>Sobre</h3><p class="sub">SecretHub AI, a IA para desenvolvedores.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>Versão</b><small>App de PC</small></div><span class="val">0.1.0</span></div>
@@ -726,6 +735,7 @@ setInterval(async () => {
 
 async function loadAdmin(box) {
   const list = box.querySelector('#adminList');
+  list.innerHTML = skeletonRows(4);
   const r = await window.secrethub.adminApi('list');
   const sw = box.querySelector('#maintSwitch');
   if (sw) {
@@ -772,6 +782,7 @@ async function loadAdmin(box) {
 function skillsOff() { try { return JSON.parse(localStorage.getItem('sh-skills-off') || '[]'); } catch { return []; } }
 async function loadSkills(box) {
   const list = box.querySelector('#skillsList');
+  list.innerHTML = skeletonRows(6);
   const skills = await window.secrethub.skillsList();
   const off = skillsOff();
   const packs = { roblox: 'Roblox Studio (MCP)', blender: 'Blender (MCP)', code: 'Programação (Git e Pastas)', metodo: 'Método de trabalho', design: 'Design e testes' };
@@ -913,4 +924,11 @@ async function waitMcp(tool, label) {
   };
   check();
   mcpTimer = setInterval(check, 2000);
+}
+
+function skeletonRows(n) {
+  return Array.from({ length: n }, () =>
+    '<div class="skel-row"><div class="skel skel-avatar"></div>' +
+    '<div class="skel-lines"><div class="skel" style="width:55%"></div>' +
+    '<div class="skel" style="width:82%"></div></div></div>').join('');
 }
