@@ -223,32 +223,38 @@ function richPresence(details) {
     head.writeInt32LE(op, 0); head.writeInt32LE(body.length, 4);
     return Buffer.concat([head, body]);
   };
-  for (let i = 0; i < 10; i++) {
+  let settled = false;
+  const tryPipe = (i) => {
+    if (i > 9 || settled) return;
     const pipe = process.platform === 'win32'
       ? '\\\\.\\pipe\\discord-ipc-' + i
       : path.join(process.env.XDG_RUNTIME_DIR || '/tmp', 'discord-ipc-' + i);
     const sock = net.connect(pipe);
-    sock.on('error', () => sock.destroy());
+    sock.on('error', () => { sock.destroy(); tryPipe(i + 1); });
     sock.on('connect', () => {
+      settled = true;
+      global.__rpcSock?.destroy();
+      global.__rpcSock = sock;
       sock.write(frame(0, { v: 1, client_id: DISCORD_CLIENT_ID }));
       setTimeout(() => {
-        sock.write(frame(1, {
+        try { sock.write(frame(1, {
           cmd: 'SET_ACTIVITY',
           args: { pid: process.pid, activity: {
+            name: 'SecretHub AI', type: 0,
             details: details || 'SecretHub AI',
             state: 'Chat · Pastas · MCP · Git · Control',
             timestamps: { start },
-            assets: { large_image: 'logo', large_text: 'SecretHub AI' },
           } },
           nonce: String(Date.now()),
-        }));
-      }, 300);
+        })); } catch {}
+      }, 400);
     });
-    // mantém só a primeira conexão viva
-    global.__rpcSock?.destroy();
-    global.__rpcSock = sock;
-    break;
-  }
+    sock.on('data', () => {});
+  };
+  tryPipe(0);
+  // se o Discord abrir depois, tenta de novo
+  clearTimeout(global.__rpcRetry);
+  global.__rpcRetry = setTimeout(() => { if (!global.__rpcSock || global.__rpcSock.destroyed) richPresence(details); }, 20000);
 }
 ipcMain.on('rpc:set', (_e, details) => richPresence(details));
 app.whenReady().then(() => setTimeout(() => richPresence('SecretHub AI'), 1500));
