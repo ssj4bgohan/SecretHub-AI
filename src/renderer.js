@@ -62,8 +62,8 @@ document.querySelectorAll('.nav-item').forEach((el) => el.addEventListener('clic
 }));
 emptyState();
 
-document.querySelectorAll('.mode-pill button').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('.mode-pill button').forEach((i) => i.classList.remove('on'));
+document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#modes button').forEach((i) => i.classList.remove('on'));
   b.classList.add('on');
 }));
 document.getElementById('toggleRight').addEventListener('click', () =>
@@ -71,3 +71,15 @@ document.getElementById('toggleRight').addEventListener('click', () =>
 document.getElementById('winMin').addEventListener('click', () => window.secrethub.minimize());
 document.getElementById('winMax').addEventListener('click', () => window.secrethub.maximize());
 document.getElementById('winClose').addEventListener('click', () => window.secrethub.close());
+
+const placeholders = {
+  Chat: 'Como posso ajudar você hoje?',
+  Pastas: 'O que a IA deve fazer na sua pasta?',
+  MCP: 'Qual ferramenta MCP devo usar?',
+  Git: 'O que devo fazer no seu repositório?',
+  Control: 'O que devo fazer no seu computador?',
+};
+document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => {
+  input.placeholder = placeholders[b.dataset.mode] || placeholders.Chat;
+  input.focus();
+}));

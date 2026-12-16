@@ -113,11 +113,6 @@
     </div>
     <div class="nav-item" id="newChat"><span style="font-size:19px">+</span> Criar</div>
     <div class="nav-item">⌕&nbsp; Procurar</div>
-    <div class="nav-item">▤&nbsp; Projetos</div>
-    <div class="nav-item">▦&nbsp; Pastas</div>
-    <div class="nav-item">◎&nbsp; MCPs <span class="badge">Beta</span></div>
-    <div class="nav-item">⌘&nbsp; SecretHub Code</div>
-    <div class="nav-item">▣&nbsp; SecretHub Control</div>
     <div class="label">Conversas e tarefas ▾</div>
     <div class="history" id="history"></div>
     <div class="user-row">
@@ -134,9 +129,12 @@
         <textarea id="input" rows="1" placeholder="Como posso ajudar você hoje?"></textarea>
         <div class="composer-row">
           <button class="plus">+</button>
-          <div class="mode-pill">
-            <button class="on">Chat</button>
-            <button>Control</button>
+          <div class="mode-pill" id="modes">
+            <button class="on" data-mode="Chat">Chat</button>
+            <button data-mode="Pastas">Pastas</button>
+            <button data-mode="MCP">MCP</button>
+            <button data-mode="Git">Git</button>
+            <button data-mode="Control">Control</button>
           </div>
           <div class="spacer"></div>
           <div class="model">SecretHub AI<small>Médio ▾</small></div>
