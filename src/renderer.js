@@ -408,7 +408,7 @@ function showUser(u) {
   row.innerHTML = (u.avatar
     ? '<img class="avatar-img" src="' + u.avatar + '" alt="">'
     : '<div class="avatar">?</div>') +
-    '<div><b></b> <small>· R$ 10,00/mês</small></div>';
+    '<div><b></b> <small>· Plus</small></div>';
   row.querySelector('b').textContent = u.username;
 }
 async function initAuth() {
@@ -565,3 +565,70 @@ function chatMenu(chat, anchor) {
     toast('Conversa apagada.', 'success');
   });
 }
+
+// ===== Configurações (clicar no nick) =====
+document.querySelector('.user-row').addEventListener('click', openSettings);
+function openSettings() {
+  const u = currentUser || { username: 'Visitante' };
+  const chats = store.chats;
+  const msgs = chats.reduce((n, c) => n + c.messages.length, 0);
+  const exp = u.expiresAt ? new Date(u.expiresAt) : null;
+  const days = exp ? Math.max(0, Math.ceil((exp - Date.now()) / 86400000)) : null;
+  const theme = localStorage.getItem('sh-theme') || 'dark';
+  const box = document.getElementById('settingsBox');
+  box.innerHTML = `
+    <header>${u.avatar ? '<img src="' + u.avatar + '" alt="">' : ''}
+      <div><h2></h2><p>Plano Plus${exp ? ' · acaba em ' + days + ' dia' + (days === 1 ? '' : 's') +
+        ' (' + exp.toLocaleDateString('pt-BR') + ')' : ''}</p></div>
+      <button class="close-x" id="setClose">×</button></header>
+    <section><h4>Conta</h4>
+      <div class="set-row"><div><b>Plano Plus</b><small>${exp
+        ? 'Vence em ' + exp.toLocaleDateString('pt-BR') + ' · faltam ' + days + ' dias'
+        : 'Sem plano ativo'}</small></div></div>
+      <div class="set-row"><div><b>Sair da conta</b><small>Volta pra tela de login do Discord e da key</small></div>
+        <button class="danger" id="setLogout">Sair</button></div>
+    </section>
+    <section><h4>Tema</h4><div class="theme-opts">
+      ${[['dark','Escuro'],['black','Preto total'],['gray','Cinza']].map(([v,l]) =>
+        '<button data-theme="' + v + '"' + (theme === v ? ' class="on"' : '') + '>' + l + '</button>').join('')}
+    </div></section>
+    <section><h4>Uso</h4>
+      <div class="set-row"><div><b>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens</b>
+      <small>Contexto da conversa atual: ${document.querySelector('.ctx-meter')?.dataset.tip || '0%'}</small></div></div>
+    </section>
+    <section><h4>Memória</h4>
+      <div class="set-row"><div><b>Histórico salvo neste PC</b>
+      <small>As conversas ficam guardadas localmente pra tu reabrir depois</small></div>
+      <button class="danger" id="setWipe">Apagar tudo</button></div>
+    </section>
+    <footer></footer>`;
+  box.querySelector('h2').textContent = u.username + ' · Plus';
+  document.getElementById('settingsOverlay').classList.add('open');
+  document.getElementById('setClose').addEventListener('click', closeSettings);
+  box.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
+    localStorage.setItem('sh-theme', b.dataset.theme);
+    applyTheme();
+    box.querySelectorAll('[data-theme]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  document.getElementById('setWipe').addEventListener('click', () => {
+    store.chats = []; activeChat = null; started = false; emptyState(); renderHistory(); updateContext();
+    closeSettings(); toast('Memória apagada.', 'success');
+  });
+  document.getElementById('setLogout').addEventListener('click', async () => {
+    await window.secrethub.authLogout();
+    currentUser = null; closeSettings();
+    document.querySelector('.user-row').innerHTML =
+      '<div class="avatar">?</div><div><b>Visitante</b> <small>· Inicial</small></div>';
+    askDiscordCard();
+  });
+}
+function closeSettings() { document.getElementById('settingsOverlay').classList.remove('open'); }
+document.getElementById('settingsOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'settingsOverlay') closeSettings();
+});
+function applyTheme() {
+  const theme = localStorage.getItem('sh-theme') || 'dark';
+  document.body.classList.toggle('theme-black', theme === 'black');
+  document.body.classList.toggle('theme-gray', theme === 'gray');
+}
+applyTheme();
