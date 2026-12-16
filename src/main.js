@@ -68,8 +68,8 @@ ipcMain.on('control:cursor', (e, pos) => {
     controlWin.setIgnoreMouseEvents(true);
     controlWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html><body style="margin:0;overflow:hidden">
       <div id="c" style="position:absolute;left:0;top:0;transition:transform 1.1s cubic-bezier(.2,.8,.25,1);will-change:transform">
-        <svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l16 9-7 1.5L9.5 20z" fill="#7c3aed" stroke="#fff" stroke-width="1.6"/></svg>
-        <span style="position:absolute;left:20px;top:18px;background:#7c3aed;color:#fff;font:600 12px system-ui;
+        <svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l16 9-7 1.5L9.5 20z" fill="#1c1c1e" stroke="#fff" stroke-width="1.6"/></svg>
+        <span style="position:absolute;left:20px;top:18px;background:#1c1c1e;color:#fff;font:600 12px system-ui;
           padding:3px 9px;border-radius:99px;white-space:nowrap">Control</span>
       </div>
       <div id="msg" style="position:absolute;left:50%;bottom:48px;transform:translateX(-50%);max-width:70%;
@@ -97,3 +97,36 @@ ipcMain.on('control:cursor', (e, pos) => {
   }
 });
 ipcMain.on('control:hide', () => { controlWin?.hide(); });
+
+// Mic flutuante do Control: clicar desativa e some
+let micWin = null;
+ipcMain.on('control:mic', (e, on) => {
+  if (!on) { micWin?.hide(); return; }
+  if (!micWin) {
+    const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+    micWin = new BrowserWindow({
+      width: 190, height: 64, x: Math.round(width / 2 - 95), y: height - 92,
+      frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true,
+      resizable: false, hasShadow: false,
+      webPreferences: { contextIsolation: true, nodeIntegration: false,
+        preload: path.join(__dirname, 'preload.js') },
+    });
+    micWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
+      <body style="margin:0;font-family:system-ui">
+      <button id="mic" title="Clique para desativar" style="width:190px;height:56px;border-radius:99px;border:1px solid rgba(255,255,255,.18);
+        background:rgba(28,28,30,.9);backdrop-filter:blur(16px);color:#fff;cursor:pointer;
+        display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600">
+        <span style="width:10px;height:10px;border-radius:50%;background:#ff453a;animation:p 1.3s infinite"></span>
+        Control ouvindo
+      </button>
+      <style>@keyframes p{0%,100%{opacity:1}50%{opacity:.35}}</style>
+      <script>document.getElementById('mic').onclick=()=>window.secrethub.micOff();<\/script></body>`));
+  }
+  micWin.showInactive();
+});
+ipcMain.on('control:mic-off', (e) => {
+  micWin?.hide();
+  BrowserWindow.getAllWindows().forEach((w) => {
+    if (w !== micWin) w.webContents.send('control:mic-off');
+  });
+});

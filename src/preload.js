@@ -8,4 +8,7 @@ contextBridge.exposeInMainWorld('secrethub', {
   pickFolder: () => ipcRenderer.invoke('folder:pick'),
   controlCursor: (pos) => ipcRenderer.send('control:cursor', pos),
   controlHide: () => ipcRenderer.send('control:hide'),
+  controlMic: (on) => ipcRenderer.send('control:mic', on),
+  micOff: () => ipcRenderer.send('control:mic-off'),
+  onMicOff: (fn) => ipcRenderer.on('control:mic-off', fn),
 });
