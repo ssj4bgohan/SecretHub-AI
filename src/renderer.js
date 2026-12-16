@@ -113,13 +113,9 @@ document.getElementById('modelBtn').addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
   if (!modelMenu.contains(e.target)) modelMenu.classList.remove('open');
 });
-modelMenu.querySelectorAll('.mm-item').forEach((b) => b.addEventListener('click', () => {
-  modelMenu.querySelectorAll('.mm-item').forEach((i) => i.classList.remove('on'));
-  b.classList.add('on');
-  document.getElementById('modelName').textContent = b.dataset.model;
-}));
-modelMenu.querySelectorAll('.mm-efforts button').forEach((b) => b.addEventListener('click', () => {
-  modelMenu.querySelectorAll('.mm-efforts button').forEach((i) => i.classList.remove('on'));
+
+modelMenu.querySelectorAll('.glide button').forEach((b) => b.addEventListener('click', () => {
+  modelMenu.querySelectorAll('.glide button').forEach((i) => i.classList.remove('on'));
   b.classList.add('on');
   document.getElementById('modelEffort').textContent = b.dataset.effort;
 }));
@@ -159,3 +155,26 @@ submit = function () {
 document.getElementById('collapseBtn').addEventListener('click', () => {
   document.body.classList.toggle('collapsed');
 });
+
+// Glide Select: highlight desliza entre os esforços
+const glide = document.getElementById('glideEffort');
+const glideThumb = glide.querySelector('.glide-thumb');
+function moveGlide(btn) {
+  glideThumb.style.top = btn.offsetTop + 'px';
+  glideThumb.style.height = btn.offsetHeight + 'px';
+}
+document.getElementById('modelBtn').addEventListener('click', () =>
+  requestAnimationFrame(() => moveGlide(glide.querySelector('button.on'))));
+glide.querySelectorAll('button').forEach((b) =>
+  b.addEventListener('mouseenter', () => moveGlide(b)));
+// Thumb dos modos desliza na barra
+const modeRow = document.getElementById('modeRow');
+const modeThumb = modeRow.querySelector('.mode-thumb');
+function moveMode(btn) {
+  modeThumb.style.left = btn.offsetLeft + 'px';
+  modeThumb.style.width = btn.offsetWidth + 'px';
+}
+requestAnimationFrame(() => moveMode(modeRow.querySelector('.mode-item.on')));
+modeRow.querySelectorAll('.mode-item').forEach((b) =>
+  b.addEventListener('click', () => moveMode(b)));
+window.addEventListener('resize', () => moveMode(modeRow.querySelector('.mode-item.on')));

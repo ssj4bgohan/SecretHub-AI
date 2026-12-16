@@ -184,6 +184,26 @@
     font-size:11px; font-weight:600; cursor:pointer; transition:background .18s,color .18s,border-color .18s; }
   .mode-item:hover { background:#262624; color:#fff; }
   .mode-item.on { background:#3a2a5e; border-color:#6d28d9; color:#fff; }
+
+  .auto-dot { width:8px; height:8px; border-radius:50%; background:#a855f7; box-shadow:0 0 10px #a855f7; flex:none; }
+  .mm-auto { display:flex; align-items:center; gap:11px; padding:10px; border-radius:12px; background:#262624; }
+  .mm-auto b { font-size:14.5px; } .mm-auto small { display:block; color:#9a9a94; font-size:12.5px; margin-top:2px; }
+  .glide { position:relative; display:flex; flex-direction:column; }
+  .glide-thumb { position:absolute; left:0; right:0; border-radius:12px; background:#3a2a5e;
+    border:1px solid #6d28d9; transition:top .32s cubic-bezier(.34,1.3,.4,1), height .32s cubic-bezier(.34,1.3,.4,1); }
+  .glide button { position:relative; z-index:1; display:flex; justify-content:space-between; align-items:center;
+    background:none; border:0; color:#ececec; font-size:14.5px; font-weight:600; padding:11px 12px;
+    border-radius:12px; cursor:pointer; text-align:left; }
+  .glide button small { color:#9a9a94; font-weight:400; font-size:12.5px; }
+  /* modos: barra segmentada de vidro com thumb deslizante */
+  .mode-row { position:relative; display:flex; gap:0; margin:12px 2px 6px; padding:4px;
+    background:rgba(255,255,255,.04); border:1px solid #333331; border-radius:16px; }
+  .mode-thumb { position:absolute; top:4px; bottom:4px; border-radius:12px;
+    background:linear-gradient(160deg,#7c3aed,#5b21b6); box-shadow:0 6px 18px rgba(124,58,237,.45);
+    transition:left .38s cubic-bezier(.34,1.35,.4,1), width .38s cubic-bezier(.34,1.35,.4,1); }
+  .mode-item { position:relative; z-index:1; border:0; background:none; border-radius:12px; }
+  .mode-item:hover { background:none; }
+  .mode-item.on { background:none; border:0; color:#fff; }
 </style>
 </head>
 <body>
@@ -198,7 +218,7 @@
   <aside class="left">
     <div class="nav-item on" id="newChat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Criar</div>
     <div class="nav-item" id="searchNav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg> Procurar</div>
-    <div class="mode-row">
+    <div class="mode-row" id="modeRow"><span class="mode-thumb"></span>
     <div class="mode-item on" data-mode="Chat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</div>
     <div class="mode-item" data-mode="Pastas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> Pastas</div>
     <div class="mode-item" data-mode="MCP"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg> MCP</div>
@@ -230,19 +250,17 @@
           <button class="plus" data-tip="Adicionar ao contexto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
           <div class="spacer"></div>
           <div class="model-wrap">
-            <button class="model-btn" id="modelBtn"><span id="modelName">SecretHub AI</span><small id="modelEffort">Médio</small>
+            <button class="model-btn" id="modelBtn"><span class="auto-dot"></span><span>Automático</span><small id="modelEffort">Médio</small>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div class="model-menu" id="modelMenu">
               <div class="mm-label">Modelo</div>
-              <button class="mm-item on" data-model="SecretHub AI">SecretHub AI<small>equilíbrio e velocidade</small></button>
-              <button class="mm-item" data-model="SecretHub Pro">SecretHub Pro<small>raciocínio profundo</small></button>
-              <button class="mm-item" data-model="SecretHub Fast">SecretHub Fast<small>respostas rápidas</small></button>
+              <div class="mm-auto"><span class="auto-dot"></span><div><b>Automático</b><small>fallback entre modelos · em breve</small></div></div>
               <div class="mm-label">Esforço</div>
-              <div class="mm-efforts">
-                <button data-effort="Baixo">Baixo</button>
-                <button class="on" data-effort="Médio">Médio</button>
-                <button data-effort="Alto">Alto</button>
+              <div class="glide" id="glideEffort"><span class="glide-thumb"></span>
+                <button data-effort="Baixo">Baixo<small>rápido</small></button>
+                <button class="on" data-effort="Médio">Médio<small>equilibrado</small></button>
+                <button data-effort="Alto">Alto<small>profundo</small></button>
               </div>
             </div>
           </div>
