@@ -498,6 +498,12 @@
 
   .profile-sep { height:.5px; background:rgba(255,255,255,.14); margin:10px 4px 8px; }
   body.theme-light .profile-sep { background:rgba(0,0,0,.14); }
+
+  .file-chip img { width:34px; height:34px; object-fit:cover; border-radius:8px; vertical-align:middle; }
+  .admin-user { display:flex; align-items:center; gap:10px; }
+  .admin-user img { width:36px; height:36px; border-radius:50%; object-fit:cover; }
+  .admin-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .admin-actions button { font-size:12px; padding:6px 10px; }
 </style>
 </head>
 <body>
@@ -531,11 +537,6 @@
   <main id="main" class="empty">
     <div id="messages"><div class="wrap" id="wrap"></div></div>
     <div class="composer">
-      <div class="plus-menu" id="plusMenu">
-        <button data-plus="folder">Adicionar pasta</button>
-        <button data-plus="files">Adicionar arquivos</button>
-        <button data-plus="mention">Mencionar MCP ou GitHub</button>
-      </div>
       <div class="mention-deck" id="mentionDeck">
         <div class="mm-label">Adicionar ao contexto</div>
         <button class="mm-item" data-mention="@pasta-do-projeto">Pasta do projeto<small>arquivos e código</small></button>
