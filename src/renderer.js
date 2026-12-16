@@ -512,9 +512,28 @@ function updateContext() {
   const meter = document.querySelector('.ctx-meter');
   if (meter) meter.dataset.tip = 'Contexto usado: ' + pct + '%';
 }
+
+function recordUsage() {
+  const log = JSON.parse(localStorage.getItem('sh-usage') || '[]');
+  log.push(Date.now());
+  localStorage.setItem('sh-usage', JSON.stringify(log.filter((x) => Date.now() - x < 7 * 86400000)));
+}
+function usageStats() {
+  const log = JSON.parse(localStorage.getItem('sh-usage') || '[]');
+  const now = Date.now();
+  const h5 = log.filter((x) => now - x < 5 * 3600000);
+  const week = log.filter((x) => now - x < 7 * 86400000);
+  return {
+    h5: h5.length, h5Limit: 300,
+    h5Reset: h5.length ? new Date(Math.min(...h5) + 5 * 3600000) : null,
+    week: week.length, weekLimit: 3000,
+    weekReset: week.length ? new Date(Math.min(...week) + 7 * 86400000) : null,
+  };
+}
 const _addMsg = addMsg;
 addMsg = function (role, text) {
   const el = _addMsg(role, text);
+  if (role === 'user' && text) recordUsage();
   if (text) {
     if (!activeChat) activeChat = { id: Date.now(), title: text.slice(0, 34), messages: [] };
     activeChat.messages.push({ role, text });
@@ -568,53 +587,97 @@ function chatMenu(chat, anchor) {
 
 // ===== Configurações (clicar no nick) =====
 document.querySelector('.user-row').addEventListener('click', openSettings);
-function openSettings() {
+function openSettings(cat) {
+  cat = cat || 'conta';
   const u = currentUser || { username: 'Visitante' };
   const chats = store.chats;
   const msgs = chats.reduce((n, c) => n + c.messages.length, 0);
   const exp = u.expiresAt ? new Date(u.expiresAt) : null;
   const days = exp ? Math.max(0, Math.ceil((exp - Date.now()) / 86400000)) : null;
   const theme = localStorage.getItem('sh-theme') || 'dark';
+  const us = usageStats();
+  const pct = (n, lim) => Math.min(100, Math.round(n / lim * 100));
+  const fmt = (d) => d ? d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+  const icon = (p) => '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  const cats = [
+    ['conta', 'Conta', icon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>')],
+    ['uso', 'Uso', icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
+    ['tema', 'Tema', icon('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>')],
+    ['memoria', 'Memória', icon('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')],
+    ['sobre', 'Sobre', icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')],
+  ];
+  const pages = {
+    conta: `<h3>Conta</h3><p class="sub">Teu Discord, teu plano e tua key pessoal.</p>
+      <div class="ios-group">
+        <div class="ios-row"><div><b id="setNick"></b><small>Conta do Discord conectada</small></div><span class="val">Plus</span></div>
+        <div class="ios-row"><div><b>Plano Plus</b><small>R$ 10,00 por mês · key pessoal presa à tua conta</small></div>
+          <span class="val">${exp ? days + ' dias restantes' : 'Sem plano'}</span></div>
+        <div class="ios-row"><div><b>Acaba em</b><small>Depois disso é só renovar no servidor</small></div>
+          <span class="val">${exp ? exp.toLocaleDateString('pt-BR') : '—'}</span></div>
+      </div>
+      <div class="ios-group"><div class="ios-row"><div><b>Sair da conta</b>
+        <small>Volta pra tela de login do Discord e da key</small></div>
+        <button class="danger" id="setLogout">Sair</button></div></div>`,
+    uso: `<h3>Uso</h3><p class="sub">Limites generosos pra tu usar sem pensar. Renova sozinho.</p>
+      <div class="ios-group">
+        <div class="ios-row"><div><b>Últimas 5 horas</b>
+          <small>${us.h5} de ${us.h5Limit} mensagens · renova ${fmt(us.h5Reset)}</small>
+          <div class="usage-bar"><i style="width:${pct(us.h5, us.h5Limit)}%"></i></div></div>
+          <span class="val">${pct(us.h5, us.h5Limit)}%</span></div>
+        <div class="ios-row"><div><b>Semana</b>
+          <small>${us.week} de ${us.weekLimit} mensagens · renova ${fmt(us.weekReset)}</small>
+          <div class="usage-bar"><i style="width:${pct(us.week, us.weekLimit)}%"></i></div></div>
+          <span class="val">${pct(us.week, us.weekLimit)}%</span></div>
+      </div>
+      <div class="ios-group">
+        <div class="ios-row"><div><b>Conversas</b><small>Guardadas neste PC</small></div><span class="val">${chats.length}</span></div>
+        <div class="ios-row"><div><b>Mensagens no total</b><small>Tu e a IA, em todas as conversas</small></div><span class="val">${msgs}</span></div>
+        <div class="ios-row"><div><b>Contexto da conversa atual</b><small>É por conversa, não conta pro limite</small></div>
+          <span class="val">${(document.querySelector('.ctx-meter')?.dataset.tip || '').replace('Contexto usado: ', '') || '0%'}</span></div>
+      </div>`,
+    tema: `<h3>Tema</h3><p class="sub">Como o app aparece pra ti. Fica salvo neste PC.</p>
+      <div class="ios-group">${[['dark','Escuro','O padrão do SecretHub AI'],['black','Preto total','Fundo 100% preto'],['gray','Cinza','Um pouco mais claro']]
+        .map(([v,l,d]) => '<div class="ios-row"><div><b>' + l + '</b><small>' + d + '</small></div>' +
+          '<button data-theme="' + v + '">' + (theme === v ? 'Atual' : 'Usar') + '</button></div>').join('')}
+      </div>`,
+    memoria: `<h3>Memória</h3><p class="sub">O que o app guarda neste computador.</p>
+      <div class="ios-group">
+        <div class="ios-row"><div><b>Histórico de conversas</b>
+          <small>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens, só neste PC</small></div>
+          <button class="danger" id="setWipe">Apagar tudo</button></div>
+        <div class="ios-row"><div><b>Pastas conectadas</b>
+          <small>${currentFolder ? 'Uma pasta conectada nesta sessão' : 'Nenhuma pasta conectada agora'}</small></div>
+          <span class="val">${currentFolder ? '1' : '0'}</span></div>
+      </div>`,
+    sobre: `<h3>Sobre</h3><p class="sub">SecretHub AI, a IA pra desenvolvedores.</p>
+      <div class="ios-group">
+        <div class="ios-row"><div><b>Versão</b><small>App de PC</small></div><span class="val">0.1.0</span></div>
+        <div class="ios-row"><div><b>Funções</b><small>Chat, Pastas, MCP, Git e Control</small></div><span class="val">5</span></div>
+        <div class="ios-row"><div><b>Plano</b><small>Plus, key pessoal de 30 dias</small></div><span class="val">R$ 10,00/mês</span></div>
+      </div>`,
+  };
   const box = document.getElementById('settingsBox');
   box.innerHTML = `
-    <header>${u.avatar ? '<img src="' + u.avatar + '" alt="">' : ''}
-      <div><h2></h2><p>Plano Plus${exp ? ' · acaba em ' + days + ' dia' + (days === 1 ? '' : 's') +
-        ' (' + exp.toLocaleDateString('pt-BR') + ')' : ''}</p></div>
-      <button class="close-x" id="setClose">×</button></header>
-    <section><h4>Conta</h4>
-      <div class="set-row"><div><b>Plano Plus</b><small>${exp
-        ? 'Vence em ' + exp.toLocaleDateString('pt-BR') + ' · faltam ' + days + ' dias'
-        : 'Sem plano ativo'}</small></div></div>
-      <div class="set-row"><div><b>Sair da conta</b><small>Volta pra tela de login do Discord e da key</small></div>
-        <button class="danger" id="setLogout">Sair</button></div>
-    </section>
-    <section><h4>Tema</h4><div class="theme-opts">
-      ${[['dark','Escuro'],['black','Preto total'],['gray','Cinza']].map(([v,l]) =>
-        '<button data-theme="' + v + '"' + (theme === v ? ' class="on"' : '') + '>' + l + '</button>').join('')}
-    </div></section>
-    <section><h4>Uso</h4>
-      <div class="set-row"><div><b>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens</b>
-      <small>Contexto da conversa atual: ${document.querySelector('.ctx-meter')?.dataset.tip || '0%'}</small></div></div>
-    </section>
-    <section><h4>Memória</h4>
-      <div class="set-row"><div><b>Histórico salvo neste PC</b>
-      <small>As conversas ficam guardadas localmente pra tu reabrir depois</small></div>
-      <button class="danger" id="setWipe">Apagar tudo</button></div>
-    </section>
-    <footer></footer>`;
-  box.querySelector('h2').textContent = u.username + ' · Plus';
+    <aside class="set-side">
+      <div class="who">${u.avatar ? '<img src="' + u.avatar + '" alt="">' : ''}
+        <div><b id="sideNick"></b><small>Plus</small></div></div>
+      ${cats.map(([v,l,i]) => '<button class="set-cat' + (cat === v ? ' on' : '') +
+        '" data-cat="' + v + '">' + i + l + '</button>').join('')}
+    </aside>
+    <div class="set-main">${pages[cat]}</div>`;
+  box.querySelector('#sideNick').textContent = u.username;
+  const sn = box.querySelector('#setNick'); if (sn) sn.textContent = u.username;
   document.getElementById('settingsOverlay').classList.add('open');
-  document.getElementById('setClose').addEventListener('click', closeSettings);
+  box.querySelectorAll('[data-cat]').forEach((b) =>
+    b.addEventListener('click', () => openSettings(b.dataset.cat)));
   box.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
-    localStorage.setItem('sh-theme', b.dataset.theme);
-    applyTheme();
-    box.querySelectorAll('[data-theme]').forEach((x) => x.classList.toggle('on', x === b));
+    localStorage.setItem('sh-theme', b.dataset.theme); applyTheme(); openSettings('tema');
   }));
-  document.getElementById('setWipe').addEventListener('click', () => {
+  box.querySelector('#setWipe')?.addEventListener('click', () => {
     store.chats = []; activeChat = null; started = false; emptyState(); renderHistory(); updateContext();
     closeSettings(); toast('Memória apagada.', 'success');
   });
-  document.getElementById('setLogout').addEventListener('click', async () => {
+  box.querySelector('#setLogout')?.addEventListener('click', async () => {
     await window.secrethub.authLogout();
     currentUser = null; closeSettings();
     document.querySelector('.user-row').innerHTML =
