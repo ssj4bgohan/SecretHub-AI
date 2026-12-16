@@ -231,7 +231,7 @@ function iosAlert(title, text, buttons, extraHtml) {
   }));
 }
 
-// Pastas: pede pra colocar uma pasta
+// Pastas: pede para colocar uma pasta
 async function askFolder() {
   iosAlert('Adicionar pasta',
     'Escolha a pasta que a IA vai analisar, editar e organizar.',
@@ -292,7 +292,7 @@ document.querySelectorAll('.mode-item').forEach((b) => b.addEventListener('click
   if (b.dataset.mode === 'Git') askGit();
 }));
 
-// Control: mic liga ao aceitar, flutuante pra desativar
+// Control: mic liga ao aceitar, flutuante para desativar
 let controlRec = null;
 function startControlMic() {
   window.secrethub.controlMic(true);
@@ -369,13 +369,13 @@ async function initAuth() {
     return;
   }
   if (st.activation?.expiresAt && Date.now() >= st.activation.expiresAt)
-    toast('Teu plano venceu. Renova no servidor e cola a key nova.', 'error');
+    toast('Seu plano venceu. Renova no servidor e cola a key nova.', 'error');
   if (!st.discord) return; // card do Discord já aberto
   askKeyCard(st.discord);
 }
 function askDiscordCard() {
   iosAlert('Entrar no SecretHub AI',
-    'Primeiro entra com teu Discord. Depois a gente pede tua key pessoal do plano de R$ 10,00/mês.',
+    'Primeiro entra com seu Discord. Depois a gente pede sua key pessoal do plano de R$ 10,00/mês.',
     [{ label: 'Entrar com Discord', cls: 'bold', fn: async () => {
         const r = await window.secrethub.authLogin();
         if (!r.ok) { toast(r.error || 'Login falhou.', 'error'); return askDiscordCard(); }
@@ -385,12 +385,12 @@ function askDiscordCard() {
     '<img class="login-logo" src="assets/logo.png" alt="">');
 }
 function askKeyCard(discord) {
-  iosAlert('Cola tua key, ' + discord.username,
-    'A key é pessoal, presa à tua conta, e vale 30 dias. Se outra pessoa tentar usar, dá erro.',
+  iosAlert('Cola sua key, ' + discord.username,
+    'A key é pessoal, presa à sua conta, e vale 30 dias. Se outra pessoa tentar usar, dá erro.',
     [
       { label: 'Ativar e entrar', cls: 'bold', fn: async () => {
           const key = document.getElementById('iosKeyInput')?.value.trim();
-          if (!key) { toast('Cola tua key primeiro.', 'error'); return askKeyCard(discord); }
+          if (!key) { toast('Cola sua key primeiro.', 'error'); return askKeyCard(discord); }
           const r = await window.secrethub.authActivate(key);
           if (!r.ok) { toast(r.error || 'Key recusada.', 'error'); return askKeyCard(discord); }
           toast('Bem-vindo, ' + r.activation.username + '!', 'success');
@@ -519,7 +519,7 @@ function chatMenu(chat, anchor) {
   setTimeout(() => document.addEventListener('click', close), 0);
   menu.querySelector('[data-a="rename"]').addEventListener('click', () => {
     close();
-    iosAlert('Renomear conversa', 'Escolhe um nome novo pra essa conversa.',
+    iosAlert('Renomear conversa', 'Escolhe um nome novo para essa conversa.',
       [{ label: 'Salvar', cls: 'bold', fn: () => {
           const name = document.getElementById('iosKeyInput')?.value.trim();
           if (!name) return;
@@ -571,18 +571,18 @@ function openSettings(cat) {
     ['sobre', 'Sobre', icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')],
   ];
   const pages = {
-    conta: `<h3>Conta</h3><p class="sub">Teu Discord, teu plano e tua key pessoal.</p>
+    conta: `<h3>Conta</h3><p class="sub">Seu Discord, seu plano e sua key pessoal.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b id="setNick"></b><small>Conta do Discord conectada</small></div><span class="val">Plus</span></div>
-        <div class="ios-row"><div><b>Plano Plus</b><small>R$ 10,00 por mês · key pessoal presa à tua conta</small></div>
+        <div class="ios-row"><div><b>Plano Plus</b><small>R$ 10,00 por mês · key pessoal presa à sua conta</small></div>
           <span class="val">${exp ? days + ' dias restantes' : 'Sem plano'}</span></div>
         <div class="ios-row"><div><b>Acaba em</b><small>Depois disso é só renovar no servidor</small></div>
           <span class="val">${exp ? exp.toLocaleDateString('pt-BR') : '—'}</span></div>
       </div>
       <div class="ios-group"><div class="ios-row"><div><b>Sair da conta</b>
-        <small>Volta pra tela de login do Discord e da key</small></div>
+        <small>Volta para tela de login do Discord e da key</small></div>
         <button class="danger" id="setLogout">Sair</button></div></div>`,
-    uso: `<h3>Uso</h3><p class="sub">Limites generosos pra tu usar sem pensar. Renova sozinho.</p>
+    uso: `<h3>Uso</h3><p class="sub">Limites generosos para usar sem preocupação. A renovação é automática.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>Últimas 5 horas</b>
           <small>${us.h5} de ${us.h5Limit} mensagens · renova ${fmt(us.h5Reset)}</small>
@@ -596,10 +596,10 @@ function openSettings(cat) {
       <div class="ios-group">
         <div class="ios-row"><div><b>Conversas</b><small>Guardadas neste PC</small></div><span class="val">${chats.length}</span></div>
         <div class="ios-row"><div><b>Mensagens no total</b><small>Tu e a IA, em todas as conversas</small></div><span class="val">${msgs}</span></div>
-        <div class="ios-row"><div><b>Contexto da conversa atual</b><small>É por conversa, não conta pro limite</small></div>
+        <div class="ios-row"><div><b>Contexto da conversa atual</b><small>É por conversa e não conta para o limite</small></div>
           <span class="val">${(document.querySelector('.ctx-meter')?.dataset.tip || '').replace('Contexto usado: ', '') || '0%'}</span></div>
       </div>`,
-    tema: `<h3>Tema</h3><p class="sub">Como o app aparece pra ti. Fica salvo neste PC.</p>
+    tema: `<h3>Tema</h3><p class="sub">Como o app aparece para você. Fica salvo neste PC.</p>
       <div class="ios-group">${[['dark','Escuro','O padrão do SecretHub AI','#171716','#1f1f1e'],['black','Preto total','Fundo 100% preto','#050505','#000'],['gray','Cinza','Um pouco mais claro','#232322','#2b2b2a'],['light','Claro','Fundo claro, texto escuro','#ececea','#f5f5f2'],['purple','Roxo','No tom da logo','#120d19','#17121f'],['blue','Azul noite','Azul bem escuro','#0c1118','#10161f'],['green','Verde floresta','Verde bem escuro','#0c120d','#101711'],['wine','Vinho','Vermelho bem escuro','#140c0f','#1b1114']]
         .map(([v,l,d,side,main]) => '<div class="ios-row"><span class="theme-preview">' +
           '<i class="pv-side" style="background:' + side + '"></i>' +
@@ -609,24 +609,24 @@ function openSettings(cat) {
       </div>`,
     skills: `<h3>Skills</h3><p class="sub">Conhecimento que a IA carrega sozinha conforme o modo. Desliga o que não quiser.</p>
       <div class="ios-group" id="skillsList"><div class="ios-row"><div><b>Carregando skills…</b></div></div></div>`,
-    memoria: `<h3>Memória</h3><p class="sub">Tudo que tu conversa, a IA vai anotando aqui pra lembrar depois.</p>
+    memoria: `<h3>Memória</h3><p class="sub">Tudo que você conversa, a IA vai anotando aqui para lembrar depois.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>${aiMemory().length} anotaç${aiMemory().length === 1 ? 'ão' : 'ões'}</b>
-          <small>Guardadas só neste PC, a IA usa nas próximas conversas</small></div>
+          <small>Guardadas somente neste computador e utilizadas nas próximas conversas</small></div>
           <button class="danger" id="setWipeMem">Esquecer tudo</button></div>
       </div>
       <div class="ios-group">${aiMemory().length
         ? aiMemory().map((m, i) => '<div class="ios-row"><div><b style="font-weight:500"></b>' +
             '<small>' + new Date(m.at).toLocaleDateString('pt-BR') + '</small></div>' +
             '<button data-forget="' + i + '">Esquecer</button></div>').join('')
-        : '<div class="ios-row"><div><b>Nada anotado ainda</b><small>Conversa com a IA que ela começa a anotar</small></div></div>'}
+        : '<div class="ios-row"><div><b>Nada anotado ainda</b><small>Converse com a IA e ela começará a anotar</small></div></div>'}
       </div>
       <div class="ios-group"><div class="ios-row"><div><b>Histórico de conversas</b>
         <small>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens</small></div>
         <button class="danger" id="setWipe">Apagar histórico</button></div></div>`,
-    admin: `<h3>Admin</h3><p class="sub">Só o teu perfil vê isso. Banir e revogar desconecta na hora.</p>
+    admin: `<h3>Admin</h3><p class="sub">Só o seu perfil vê isso. Banir e revogar desconecta na hora.</p>
       <div class="ios-group" id="adminList"><div class="ios-row"><div><b>Carregando usuários…</b></div></div></div>`,
-    sobre: `<h3>Sobre</h3><p class="sub">SecretHub AI, a IA pra desenvolvedores.</p>
+    sobre: `<h3>Sobre</h3><p class="sub">SecretHub AI, a IA para desenvolvedores.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>Versão</b><small>App de PC</small></div><span class="val">0.1.0</span></div>
         <div class="ios-row"><div><b>Funções</b><small>Chat, Pastas, MCP, Git e Control</small></div><span class="val">5</span></div>
@@ -705,19 +705,19 @@ async function kickOut(reason) {
 setInterval(async () => {
   if (!currentUser) return;
   if (currentUser.expiresAt && Date.now() >= currentUser.expiresAt)
-    return kickOut('Teu tempo acabou. Renova no servidor pra continuar.');
+    return kickOut('Seu tempo acabou. Renova no servidor para continuar.');
   const r = await window.secrethub.authCheck().catch(() => null);
   if (!r || r.none) return;
   if (r.banned) return kickOut('Conta banida do SecretHub AI.');
-  if (r.revoked) return kickOut('Tua key foi revogada pelo admin.');
-  if (r.expired) return kickOut('Teu tempo acabou. Renova no servidor pra continuar.');
+  if (r.revoked) return kickOut('Sua key foi revogada pelo admin.');
+  if (r.expired) return kickOut('Seu tempo acabou. Renova no servidor para continuar.');
   if (r.ok && r.expiresAt) currentUser.expiresAt = r.expiresAt;
   if (r.ok && r.usageResetAt) {
     const seen = Number(localStorage.getItem('sh-usage-reset') || 0);
     if (r.usageResetAt > seen) {
       localStorage.setItem('sh-usage-reset', String(r.usageResetAt));
       localStorage.removeItem('sh-usage');
-      toast('Teu uso foi resetado pelo admin.', 'success');
+      toast('Seu uso foi resetado pelo admin.', 'success');
     }
   }
 }, 5000);
@@ -726,7 +726,7 @@ async function loadAdmin(box) {
   const list = box.querySelector('#adminList');
   const r = await window.secrethub.adminApi('list');
   if (!r.ok) { list.innerHTML = '<div class="ios-row"><div><b>Sem acesso</b><small>' + (r.error || '') + '</small></div></div>'; return; }
-  if (!r.users.length) { list.innerHTML = '<div class="ios-row"><div><b>Nenhum usuário ainda</b><small>Quem ativar uma key aparece aqui</small></div></div>'; return; }
+  if (!r.users.length) { list.innerHTML = '<div class="ios-row"><div><b>Nenhum usuário ainda</b><small>Quem ativar uma key será listado aqui</small></div></div>'; return; }
   list.innerHTML = '';
   r.users.forEach((usr) => {
     const row = document.createElement('div');
@@ -799,8 +799,8 @@ let currentRepo = null;
 async function askGit() {
   const gh = await window.secrethub.githubState();
   if (!gh) {
-    iosAlert('Conectar o GitHub',
-      'Entra com tua conta do GitHub pra IA trabalhar nos teus repositórios. Abre a página, gera o token e cola aqui.',
+    iosAlert('Conecter o GitHub',
+      'Entra com sua conta do GitHub para IA trabalhar nos seus repositórios. Abre a página, gera o token e cola aqui.',
       [
         { label: 'Abrir GitHub e gerar token', cls: 'bold', fn: async () => {
             await window.secrethub.githubOpenToken(); askGitToken();
@@ -813,12 +813,12 @@ async function askGit() {
   pickRepo(gh);
 }
 function askGitToken() {
-  iosAlert('Cola teu token do GitHub',
-    'Ele fica guardado só neste PC e serve pra listar e trabalhar nos teus repositórios.',
+  iosAlert('Cola seu token do GitHub',
+    'Ele fica guardado só neste PC e serve para listar e trabalhar nos seus repositórios.',
     [
-      { label: 'Conectar', cls: 'bold', fn: async () => {
+      { label: 'Conecter', cls: 'bold', fn: async () => {
           const token = document.getElementById('iosKeyInput')?.value.trim();
-          if (!token) { toast('Cola o token primeiro.', 'error'); return askGitToken(); }
+          if (!token) { toast('Informe o token primeiro.', 'error'); return askGitToken(); }
           const r = await window.secrethub.githubConnect(token);
           if (!r.ok) { toast(r.error, 'error'); return askGitToken(); }
           toast('GitHub conectado: ' + r.login, 'success');
@@ -853,7 +853,7 @@ async function pickRepo(gh) {
   }));
   buttons.push({ label: 'Cancelar', cls: 'red' });
   iosAlert('Escolhe o repositório, ' + gh.login,
-    'Igual escolher a pasta: a IA trabalha dentro do repositório que tu escolher.',
+    'Igual escolher a pasta: a IA trabalha dentro do repositório que você escolher.',
     buttons,
     gh.avatar ? '<img class="login-avatar" src="' + gh.avatar + '" alt="">' : '');
 }
@@ -862,8 +862,8 @@ async function pickRepo(gh) {
 let mcpTool = null;
 let mcpTimer = null;
 function askMcp() {
-  iosAlert('Qual ferramenta tu vai usar?',
-    'Escolhe, abre o programa no teu PC e eu conecto sozinho, já com as skills dele carregadas.',
+  iosAlert('Qual ferramenta você vai usar?',
+    'Escolha uma ferramenta e abra o programa no seu computador. A conexão é automática, com as skills correspondentes já carregadas.',
     [
       { label: 'Roblox Studio', cls: 'bold', fn: () => waitMcp('roblox', 'Roblox Studio') },
       { label: 'Blender', cls: 'bold', fn: () => waitMcp('blender', 'Blender') },
@@ -875,8 +875,8 @@ async function waitMcp(tool, label) {
   const skills = await window.secrethub.skillsList();
   const pack = skills.filter((s) => s.pack === tool && !skillsOff().includes(s.name));
   iosAlert('Esperando abrir o ' + label + '…',
-    'Abre o ' + label + ' aí que eu detecto e conecto sozinho. ' +
-    pack.length + ' skills já separadas pra ele.',
+    'Abra o ' + label + ' e a conexão será feita automaticamente. ' +
+    pack.length + ' skills já separadas para ele.',
     [{ label: 'Cancelar', cls: 'red', fn: () => { clearInterval(mcpTimer); mcpTool = null; } }]);
   clearInterval(mcpTimer);
   const check = async () => {
@@ -894,7 +894,7 @@ async function waitMcp(tool, label) {
     addCard('<div class="folder-card"><b>' + label + ' conectado</b>' +
       '<div class="path">' + pack.length + ' skills injetadas: ' +
       pack.slice(0, 8).map((s) => s.name).join(', ') + (pack.length > 8 ? '…' : '') +
-      '</div><div class="path">Chat liberado — pede o que tu quer fazer no ' + label + '.</div></div>');
+      '</div><div class="path">Chat liberado. Descreva o que você deseja fazer no ' + label + '.</div></div>');
     toast(label + ' conectado, skills carregadas.', 'success');
     document.getElementById('input')?.focus();
   };
