@@ -270,6 +270,28 @@
   .folder-card ul { list-style:none; margin:0; padding:0; columns:2; font-size:13.5px; color:#e3e3de; }
   .folder-card li { padding:3px 0; break-inside:avoid; }
   .empty-logo { width:44px; height:44px; border-radius:13px; object-fit:cover; vertical-align:-8px; margin-right:6px; }
+
+  .ios-overlay { position:fixed; inset:0; z-index:100; display:none; place-items:center;
+    background:rgba(0,0,0,.45); backdrop-filter:blur(6px); }
+  .ios-overlay.open { display:grid; }
+  .ios-alert { width:300px; max-width:calc(100vw - 48px); background:rgba(242,242,247,.96);
+    border-radius:14px; overflow:hidden; text-align:center; color:#000;
+    font-family:-apple-system,"Segoe UI",system-ui,sans-serif;
+    box-shadow:0 20px 60px rgba(0,0,0,.45); animation:iosPop .28s cubic-bezier(.2,.9,.3,1.25); }
+  @keyframes iosPop { from { opacity:0; transform:scale(1.12); } to { opacity:1; transform:none; } }
+  .ios-alert .body { padding:20px 18px 16px; }
+  .ios-alert h3 { font-size:17px; font-weight:700; line-height:1.3; margin:0 0 6px; }
+  .ios-alert p { font-size:13.5px; line-height:1.45; margin:0; color:#1c1c1e; }
+  .ios-alert .btns { display:flex; flex-direction:column; border-top:.5px solid rgba(60,60,67,.29); }
+  .ios-alert .btns button { padding:12px; font-size:17px; background:none; border:0; cursor:pointer;
+    color:#007aff; font-family:inherit; }
+  .ios-alert .btns button + button { border-top:.5px solid rgba(60,60,67,.29); }
+  .ios-alert .btns button:active { background:rgba(120,120,128,.18); }
+  .ios-alert .btns button.bold { font-weight:700; }
+  .ios-alert .btns button.destructive { color:#ff3b30; }
+  /* seletor integrado na caixa */
+  .glide-select__trigger { background:transparent; min-width:0; height:34px; padding:0 8px 0 10px; }
+  .glide-select__trigger:hover, .glide-select__trigger[aria-expanded='true'] { background:#333331; }
 </style>
 </head>
 <body>
@@ -314,7 +336,6 @@
         <div class="composer-row">
           <button class="plus" data-tip="Adicionar ao contexto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
           <div class="spacer"></div>
-          Automático</span>
           <div class="glide-select" id="glideSelect">
             <button class="glide-select__trigger" id="glideTrigger" aria-expanded="false">
               <span class="glide-select__label" id="glideLabel">Médio</span>
@@ -340,5 +361,8 @@
   </main>
 
   <script src="renderer.js"></script>
+  <div class="ios-overlay" id="iosOverlay">
+    <div class="ios-alert" id="iosAlert"></div>
+  </div>
 </body>
 </html>
