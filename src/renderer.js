@@ -371,8 +371,14 @@ function showUser(u) {
   row.innerHTML = (u.avatar
     ? '<img class="avatar-img" src="' + u.avatar + '" alt="">'
     : '<div class="avatar">?</div>') +
-    '<div><b></b> <small>· Plus</small></div>';
+    '<div><b></b> <small>· Plus</small><span class="tags"></span></div>';
   row.querySelector('b').textContent = u.username;
+  (u.tags || []).forEach((tag) => {
+    const el = document.createElement('span');
+    el.className = 'user-tag' + (tag === 'Dev' ? ' dev' : '');
+    el.textContent = tag;
+    row.querySelector('.tags').appendChild(el);
+  });
 }
 async function initAuth() {
   const st = await window.secrethub.authState();
@@ -731,6 +737,9 @@ setInterval(async () => {
   if (r.revoked) return kickOut('Sua key foi revogada pelo admin.');
   if (r.expired) return kickOut('Seu tempo acabou. Renova no servidor para continuar.');
   if (r.ok && r.expiresAt) currentUser.expiresAt = r.expiresAt;
+  if (r.ok && r.tags && JSON.stringify(r.tags) !== JSON.stringify(currentUser.tags || [])) {
+    currentUser.tags = r.tags; showUser(currentUser);
+  }
   if (r.ok && r.usageResetAt) {
     const seen = Number(localStorage.getItem('sh-usage-reset') || 0);
     if (r.usageResetAt > seen) {
