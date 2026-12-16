@@ -6,7 +6,7 @@
 
 Aplicativo de desktop (Windows) em **Electron**, feito principalmente para **desenvolvedores**. É uma IA própria — **não** é um modificador do Claude nem de nenhum outro app de terceiro. O SecretHub antigo (switch que mudava o Claude Desktop) foi descontinuado; este repositório é a nova fase.
 
-- Preço de aquisição planejado: **R$ 5,00** + planos de utilização (a API/modelos geram custo, então haverá limites por plano).
+- Preço de aquisição planejado: **R$ 10,00** + planos de utilização (a API/modelos geram custo, então haverá limites por plano).
 - Dono do projeto: Gohan (GitHub: ssj4bgohan). Tratar como **dono** (masculino).
 - Idioma do produto e da comunicação: **português (pt-BR)**.
 - Visual: escuro, roxo/preto (identidade SecretHub), limpo e premium, estilo iOS, sem "cara de IA" genérica. Componentes de verdade (ex.: React Bits) são bem-vindos.
