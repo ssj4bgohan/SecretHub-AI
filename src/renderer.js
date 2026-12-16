@@ -36,10 +36,9 @@ function submit() {
   input.value = ''; refresh();
   const first = !started;
   addMsg('user', text);
-  if (!first) { reply(); return; }
-  reply();
+  reply(text);
 }
-function reply() {
+function reply(userText) {
   const typing = addMsg('ai', '');
   const t0 = Date.now();
   typing.innerHTML = '<div class="thought"><span class="lattice">' + '<i></i>'.repeat(9) +
@@ -52,10 +51,27 @@ function reply() {
     const secs = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
     typing.innerHTML = '<div class="thought">Pensou por ' + secs + 's</div>';
     typing.appendChild(document.createTextNode(
-
-      'Recebi! O cérebro do SecretHub AI ainda está sendo ligado — em breve respondo de verdade, ' +
+      'Recebido. O cérebro do SecretHub AI ainda está sendo ligado — em breve respondo de verdade, ' +
       'com acesso às suas pastas, MCPs, GitHub e, com sua autorização, ao seu computador.'));
     document.getElementById('messages').scrollTop = 1e9;
+    const txt = (userText || '').toLowerCase();
+    if (/(cria|criar|faz|fazer|monta|constrói|constroi|desenvolve)/.test(txt)) {
+      const tl = taskList('Plano de execução', [
+        'Entender o pedido e o contexto', 'Carregar as skills do modo',
+        'Executar passo a passo', 'Conferir o resultado']);
+      tl.doing(0);
+      setTimeout(() => { tl.done(0); tl.doing(1); }, 700);
+      setTimeout(() => { tl.done(1); tl.doing(2); }, 1400);
+    } else if (txt.length < 40) {
+      askQuestion('Para eu acertar de primeira',
+        'O que você quer exatamente com isso?',
+        [
+          { label: 'Criar do zero', desc: 'Começar um projeto ou arquivo novo' },
+          { label: 'Melhorar o que já existe', desc: 'Ajustar, corrigir ou deixar mais bonito' },
+          { label: 'Explicar como funciona', desc: 'Só entender, sem mexer em nada' },
+        ],
+        (opt) => toast('Entendido: ' + opt.label + '.', 'success'));
+    }
   }, 900);
 }
 
@@ -258,11 +274,7 @@ async function askFolder() {
           chip.querySelector('button').addEventListener('click', () => {
             currentFolder = null; chip.hidden = true;
           });
-          const items = res.entries.map((e) =>
-            `<li>${e.dir ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c9c9c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9a9a94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>'} ${e.name.replace(/</g, '&lt;')}</li>`).join('');
-          addCard(`<div class="folder-card"><b>Pasta conectada</b>
-            <div class="path">${res.dir.replace(/</g, '&lt;')} · ${res.entries.length} itens</div>
-            <ul>${items || '<li>(vazia)</li>'}</ul></div>`);
+          toast('Pasta ' + folderName + ' conectada (' + res.entries.length + ' itens).', 'success');
         } },
       { label: 'Cancelar' },
     ]);
@@ -272,7 +284,7 @@ async function askFolder() {
 function askControlSession(then) {
   if (controlSession) return then();
   iosAlert('Permitir o Control nesta sessão?',
-    'Aceitando a sessão toda, o Control pode agir no seu computador sem supervisão até você fechar o app. ' +
+    'Aceitando a sessão toda, o Control pode agir no seu computador sem supervisão até você fechar o aplicativo. ' +
     'Você fala pelo microfone, ele executa em segundo plano e responde digitando na sua tela.',
     [
       { label: 'Aceitar sessão toda', cls: 'bold', fn: () => { controlSession = true; startControlMic(); then(); } },
@@ -282,13 +294,8 @@ function askControlSession(then) {
 }
 
 function runControl(text) {
-  // comandos de texto da resposta
-  const low = text.toLowerCase();
-  if (/aumenta.*texto|texto maior/.test(low)) controlTextSize = Math.min(34, controlTextSize + 4);
-  if (/diminui.*texto|texto menor/.test(low)) controlTextSize = Math.max(12, controlTextSize - 4);
-  const reply = 'Recebido: “' + text + '”. O cérebro do Control ainda está sendo ligado — ' +
-    'por enquanto mostro meu cursor e respondo aqui na tela.';
-  window.secrethub.controlCursor({ x: 0.3, y: 0.4 });
+  const reply = 'Recebido. O cérebro do Control ainda está sendo ligado — em breve executo isso de verdade.';
+  window.secrethub.controlCursor({ x: 0.3, y: 0.4, msg: '', size: controlTextSize });
   setTimeout(() => window.secrethub.controlCursor({ x: 0.62, y: 0.55, msg: reply, size: controlTextSize }), 900);
   addMsg('ai', reply);
 }
@@ -931,4 +938,53 @@ function skeletonRows(n) {
     '<div class="skel-row"><div class="skel skel-avatar"></div>' +
     '<div class="skel-lines"><div class="skel" style="width:55%"></div>' +
     '<div class="skel" style="width:82%"></div></div></div>').join('');
+}
+
+// ===== Componentes da IA: perguntas e lista de tarefas =====
+function askQuestion(title, text, options, onPick) {
+  const el = addCard('<div class="q-card"><h4></h4><p></p><div class="q-opts"></div></div>');
+  el.querySelector('h4').textContent = title;
+  el.querySelector('p').textContent = text;
+  const box = el.querySelector('.q-opts');
+  options.forEach((opt) => {
+    const b = document.createElement('button');
+    b.className = 'q-opt';
+    b.innerHTML = '<span class="radio"></span><span><span class="t"></span>' +
+      (opt.desc ? '<small></small>' : '') + '</span>';
+    b.querySelector('.t').textContent = opt.label;
+    if (opt.desc) b.querySelector('small').textContent = opt.desc;
+    b.addEventListener('click', () => {
+      box.querySelectorAll('.q-opt').forEach((x) => x.classList.remove('on'));
+      b.classList.add('on');
+      onPick?.(opt);
+    });
+    box.appendChild(b);
+  });
+  return el;
+}
+function taskList(title, tasks) {
+  const el = addCard('<div class="task-card"><div class="task-head"><h4></h4></div>' +
+    '<div class="task-progress"><i style="width:0%"></i></div><div class="task-items"></div></div>');
+  el.querySelector('h4').textContent = title;
+  const box = el.querySelector('.task-items');
+  const bar = el.querySelector('.task-progress i');
+  const items = tasks.map((label) => {
+    const row = document.createElement('div');
+    row.className = 'task-item';
+    row.innerHTML = '<span class="box"></span><span class="label"></span>';
+    row.querySelector('.label').textContent = label;
+    box.appendChild(row);
+    return row;
+  });
+  const update = () => {
+    const done = items.filter((i) => i.classList.contains('done')).length;
+    bar.style.width = Math.round(done / items.length * 100) + '%';
+  };
+  return {
+    doing(i) { items[i]?.classList.add('doing'); },
+    done(i) { items[i]?.classList.remove('doing'); items[i]?.classList.add('done');
+      items[i].querySelector('.box').innerHTML =
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+      update(); },
+  };
 }
