@@ -75,9 +75,11 @@ document.querySelectorAll('.nav-item').forEach((el) => el.addEventListener('clic
 }));
 emptyState();
 
-document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('#modes button').forEach((i) => i.classList.remove('on'));
+document.querySelectorAll('.mode-item').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.mode-item').forEach((i) => i.classList.remove('on'));
   b.classList.add('on');
+  input.placeholder = placeholders[b.dataset.mode] || placeholders.Chat;
+  input.focus();
 }));
 document.getElementById('winMin').addEventListener('click', () => window.secrethub.minimize());
 document.getElementById('winMax').addEventListener('click', () => window.secrethub.maximize());
@@ -90,20 +92,13 @@ const placeholders = {
   Git: 'O que devo fazer no seu repositório?',
   Control: 'O que devo fazer no seu computador?',
 };
-document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => {
+document.querySelectorAll('.mode-item').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.mode-item').forEach((i) => i.classList.remove('on'));
+  b.classList.add('on');
   input.placeholder = placeholders[b.dataset.mode] || placeholders.Chat;
   input.focus();
 }));
 
-const modesEl = document.getElementById('modes');
-const thumb = modesEl.querySelector('.thumb');
-function moveThumb(btn) {
-  thumb.style.left = btn.offsetLeft + 'px';
-  thumb.style.width = btn.offsetWidth + 'px';
-}
-requestAnimationFrame(() => moveThumb(modesEl.querySelector('button.on')));
-modesEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => moveThumb(b)));
-window.addEventListener('resize', () => moveThumb(modesEl.querySelector('button.on')));
 const box = document.querySelector('.composer-box');
 box.addEventListener('pointermove', (e) => {
   const r = box.getBoundingClientRect();
@@ -141,7 +136,7 @@ mentionDeck.querySelectorAll('[data-mention]').forEach((b) => b.addEventListener
 // Agent Gate: no modo Control, pede permissão antes de agir
 const _submit = submit;
 submit = function () {
-  const mode = document.querySelector('#modes button.on')?.dataset.mode;
+  const mode = document.querySelector('.mode-item.on')?.dataset.mode;
   if (mode !== 'Control' || !input.value.trim()) return _submit();
   const text = input.value.trim(); input.value = ''; refresh();
   addMsg('user', text);
@@ -160,3 +155,7 @@ submit = function () {
     gate.innerHTML = '<b>Negado.</b><p>Nada foi feito no seu computador.</p>';
   });
 };
+
+document.getElementById('collapseBtn').addEventListener('click', () => {
+  document.body.classList.toggle('collapsed');
+});
