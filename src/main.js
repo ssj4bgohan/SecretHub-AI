@@ -7,7 +7,8 @@ function createWindow() {
     height: 800,
     minWidth: 1024,
     minHeight: 560,
-    backgroundColor: '#0a0614',
+    backgroundColor: '#1f1f1e',
+    frame: false,
     title: 'SecretHub AI',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     webPreferences: {
@@ -31,3 +32,10 @@ app.on('window-all-closed', () => {
 });
 
 ipcMain.handle('app:version', () => app.getVersion());
+
+ipcMain.on('win:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
+ipcMain.on('win:maximize', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w) w.isMaximized() ? w.unmaximize() : w.maximize();
+});
+ipcMain.on('win:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());

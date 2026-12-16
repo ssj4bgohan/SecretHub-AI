@@ -6,33 +6,16 @@ const history = document.getElementById('history');
 let started = false;
 
 function emptyState() {
-  wrap.innerHTML = `
-    <div class="empty">
-      <img src="assets/logo.png" alt="SecretHub">
-      <h2>Olá, como podemos te ajudar?</h2>
-      <p>Gerencie pastas, conecte MCPs do Roblox Studio e Blender, trabalhe nos seus
-      repositórios do GitHub e deixe a IA agir no seu computador — sempre com a sua autorização.</p>
-      <div class="suggestions">
-        <button class="sug"><b>Pastas</b>Analise os arquivos da minha pasta do projeto</button>
-        <button class="sug"><b>MCP</b>Conecte no Roblox Studio e liste as ferramentas</button>
-        <button class="sug"><b>SecretHub Code</b>Revise meu repositório no GitHub</button>
-        <button class="sug"><b>Control</b>Abra o Bloco de Notas pra mim</button>
-      </div>
-    </div>`;
-  wrap.querySelectorAll('.sug').forEach((b) => b.addEventListener('click', () => {
-    input.value = b.childNodes[1].textContent.trim();
-    refresh(); submit();
-  }));
+  const h = new Date().getHours();
+  const saudacao = h < 6 ? 'Boa madrugada?' : h < 12 ? 'Bom dia?' : h < 18 ? 'Boa tarde?' : 'Papo ao luar?';
+  wrap.innerHTML = `<div class="empty"><h2><span class="star">✳</span> ${saudacao}</h2></div>`;
 }
 
 function addMsg(role, text) {
   if (!started) { wrap.innerHTML = ''; started = true; }
   const el = document.createElement('div');
   el.className = 'msg ' + role;
-  el.innerHTML = role === 'ai'
-    ? '<div class="who"><img src="assets/logo.png"></div><div class="bubble"></div>'
-    : '<div class="who">Eu</div><div class="bubble"></div>';
-  el.querySelector('.bubble').textContent = text;
+  el.textContent = text;
   wrap.appendChild(el);
   document.getElementById('messages').scrollTop = 1e9;
   return el;
@@ -55,10 +38,10 @@ function submit() {
   history.querySelectorAll('.chat-item').forEach((i) => i.classList.remove('on'));
   history.prepend(item);
   const typing = addMsg('ai', '');
-  typing.querySelector('.bubble').innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
+  typing.innerHTML = '<div class="typing"><i></i><i></i><i></i></div>';
   // TODO: ligar no backend/modelo do SecretHub AI.
   setTimeout(() => {
-    typing.querySelector('.bubble').textContent =
+    typing.textContent =
       'Recebi! O cérebro do SecretHub AI ainda está sendo ligado — em breve respondo de verdade, ' +
       'com acesso às suas pastas, MCPs, GitHub e, com sua autorização, ao seu computador.';
     document.getElementById('messages').scrollTop = 1e9;
@@ -78,3 +61,13 @@ document.querySelectorAll('.nav-item').forEach((el) => el.addEventListener('clic
   el.classList.add('on');
 }));
 emptyState();
+
+document.querySelectorAll('.mode-pill button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.mode-pill button').forEach((i) => i.classList.remove('on'));
+  b.classList.add('on');
+}));
+document.getElementById('toggleRight').addEventListener('click', () =>
+  document.getElementById('rightPanel').classList.toggle('open'));
+document.getElementById('winMin').addEventListener('click', () => window.secrethub.minimize());
+document.getElementById('winMax').addEventListener('click', () => window.secrethub.maximize());
+document.getElementById('winClose').addEventListener('click', () => window.secrethub.close());
