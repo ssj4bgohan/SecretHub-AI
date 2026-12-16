@@ -708,6 +708,8 @@ setInterval(async () => {
     return kickOut('Seu tempo acabou. Renova no servidor para continuar.');
   const r = await window.secrethub.authCheck().catch(() => null);
   if (!r || r.none) return;
+  document.getElementById('maintenance').classList.toggle('open', Boolean(r.maintenance));
+  if (r.maintenance) return;
   if (r.banned) return kickOut('Conta banida do SecretHub AI.');
   if (r.revoked) return kickOut('Sua key foi revogada pelo admin.');
   if (r.expired) return kickOut('Seu tempo acabou. Renova no servidor para continuar.');
@@ -725,6 +727,17 @@ setInterval(async () => {
 async function loadAdmin(box) {
   const list = box.querySelector('#adminList');
   const r = await window.secrethub.adminApi('list');
+  const sw = box.querySelector('#maintSwitch');
+  if (sw) {
+    sw.classList.toggle('on', Boolean(r.maintenance));
+    sw.onclick = async () => {
+      const res = await window.secrethub.adminApi('maintenance');
+      if (res.ok) {
+        sw.classList.toggle('on', res.maintenance);
+        toast(res.maintenance ? 'Manutenção ativada para todos.' : 'Manutenção desativada.', 'success');
+      } else toast('Falhou: ' + (res.error || ''), 'error');
+    };
+  }
   if (!r.ok) { list.innerHTML = '<div class="ios-row"><div><b>Sem acesso</b><small>' + (r.error || '') + '</small></div></div>'; return; }
   if (!r.users.length) { list.innerHTML = '<div class="ios-row"><div><b>Nenhum usuário ainda</b><small>Quem ativar uma key será listado aqui</small></div></div>'; return; }
   list.innerHTML = '';
