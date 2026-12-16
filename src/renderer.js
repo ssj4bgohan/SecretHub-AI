@@ -255,7 +255,7 @@ async function askFolder() {
             currentFolder = null; chip.hidden = true;
           });
           const items = res.entries.map((e) =>
-            `<li>${e.dir ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9a9a94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>'} ${e.name.replace(/</g, '&lt;')}</li>`).join('');
+            `<li>${e.dir ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c9c9c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9a9a94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>'} ${e.name.replace(/</g, '&lt;')}</li>`).join('');
           addCard(`<div class="folder-card"><b>Pasta conectada</b>
             <div class="path">${res.dir.replace(/</g, '&lt;')} · ${res.entries.length} itens</div>
             <ul>${items || '<li>(vazia)</li>'}</ul></div>`);
@@ -271,8 +271,8 @@ function askControlSession(then) {
     'Aceitando a sessão toda, o Control pode agir no seu computador sem supervisão até você fechar o app. ' +
     'Você fala pelo microfone, ele executa em segundo plano e responde digitando na sua tela.',
     [
-      { label: 'Aceitar sessão toda', cls: 'bold', fn: () => { controlSession = true; then(); } },
-      { label: 'Só desta vez', fn: () => then() },
+      { label: 'Aceitar sessão toda', cls: 'bold', fn: () => { controlSession = true; startControlMic(); then(); } },
+      { label: 'Só desta vez', fn: () => { startControlMic(); then(); } },
       { label: 'Não permitir', cls: 'destructive' },
     ]);
 }
@@ -336,3 +336,32 @@ micBtn.addEventListener('click', () => {
   rec.onerror = () => micBtn.classList.remove('listening');
   rec.start();
 });
+
+// Control: mic liga ao aceitar, flutuante pra desativar
+let controlRec = null;
+function startControlMic() {
+  window.secrethub.controlMic(true);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  if (controlRec) return;
+  const rec = new SR();
+  rec.lang = 'pt-BR';
+  rec.continuous = true;
+  rec.interimResults = false;
+  controlRec = rec;
+  rec.onresult = (e) => {
+    const text = e.results[e.results.length - 1][0].transcript.trim();
+    if (text) { addMsg('user', text); runControl(text); }
+  };
+  rec.onend = () => { if (controlRec === rec) { try { rec.start(); } catch {} } };
+  rec.onerror = () => {};
+  try { rec.start(); } catch {}
+}
+function stopControlMic() {
+  const rec = controlRec;
+  controlRec = null;
+  try { rec?.stop(); } catch {}
+  window.secrethub.controlMic(false);
+  window.secrethub.controlHide();
+}
+window.secrethub.onMicOff(() => stopControlMic());
