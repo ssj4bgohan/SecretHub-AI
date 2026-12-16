@@ -106,19 +106,6 @@ box.addEventListener('pointermove', (e) => {
   box.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
 });
 
-const modelMenu = document.getElementById('modelMenu');
-document.getElementById('modelBtn').addEventListener('click', (e) => {
-  e.stopPropagation(); modelMenu.classList.toggle('open');
-});
-document.addEventListener('click', (e) => {
-  if (!modelMenu.contains(e.target)) modelMenu.classList.remove('open');
-});
-
-modelMenu.querySelectorAll('.glide button').forEach((b) => b.addEventListener('click', () => {
-  modelMenu.querySelectorAll('.glide button').forEach((i) => i.classList.remove('on'));
-  b.classList.add('on');
-  document.getElementById('modelEffort').textContent = b.dataset.effort;
-}));
 
 // Mention Deck: digitar @ abre o menu de contexto
 const mentionDeck = document.getElementById('mentionDeck');
@@ -156,17 +143,6 @@ document.getElementById('collapseBtn').addEventListener('click', () => {
   document.body.classList.toggle('collapsed');
 });
 
-// Glide Select: highlight desliza entre os esforços
-const glide = document.getElementById('glideEffort');
-const glideThumb = glide.querySelector('.glide-thumb');
-function moveGlide(btn) {
-  glideThumb.style.top = btn.offsetTop + 'px';
-  glideThumb.style.height = btn.offsetHeight + 'px';
-}
-document.getElementById('modelBtn').addEventListener('click', () =>
-  requestAnimationFrame(() => moveGlide(glide.querySelector('button.on'))));
-glide.querySelectorAll('button').forEach((b) =>
-  b.addEventListener('mouseenter', () => moveGlide(b)));
 // Thumb dos modos desliza na barra
 const modeRow = document.getElementById('modeRow');
 const modeThumb = modeRow.querySelector('.mode-thumb');
@@ -178,3 +154,51 @@ requestAnimationFrame(() => moveMode(modeRow.querySelector('.mode-item.on')));
 modeRow.querySelectorAll('.mode-item').forEach((b) =>
   b.addEventListener('click', () => moveMode(b)));
 window.addEventListener('resize', () => moveMode(modeRow.querySelector('.mode-item.on')));
+
+// Glide Select (React Bits) — só esforço; modelo automático com fallback em breve
+const glideRoot = document.getElementById('glideSelect');
+const glideTrigger = document.getElementById('glideTrigger');
+const glideMenu = document.getElementById('glideMenu');
+const glideList = document.getElementById('glideList');
+const glidePill = document.getElementById('glidePill');
+const glideOptions = [...glideList.querySelectorAll('.glide-select__option')];
+const STEP = 35;
+let glideOpen = false;
+function glideSetActive(i) {
+  glideList.dataset.live = '';
+  glidePill.style.transform = `translateY(${i * STEP}px)`;
+  glidePill.style.opacity = '1';
+}
+function glideToggle(open) {
+  glideOpen = open;
+  glideTrigger.setAttribute('aria-expanded', String(open));
+  glideMenu.dataset.state = open ? 'open' : 'closed';
+  if (open) {
+    const sel = glideOptions.findIndex((o) => o.getAttribute('aria-selected') === 'true');
+    glidePill.style.transition = 'none';
+    glidePill.style.transform = `translateY(${Math.max(0, sel) * STEP}px)`;
+    glidePill.style.opacity = '0';
+    void glidePill.offsetHeight;
+    glidePill.style.transition = '';
+  } else {
+    delete glideList.dataset.live;
+    glidePill.style.opacity = '0';
+  }
+}
+glideTrigger.addEventListener('click', (e) => { e.stopPropagation(); glideToggle(!glideOpen); });
+document.addEventListener('pointerdown', (e) => {
+  if (glideOpen && !glideRoot.contains(e.target)) glideToggle(false);
+});
+glideOptions.forEach((o, i) => {
+  o.addEventListener('pointerover', () => glideSetActive(i));
+  o.addEventListener('click', () => {
+    glideOptions.forEach((x) => {
+      x.setAttribute('aria-selected', String(x === o));
+      x.querySelector('.glide-select__check').toggleAttribute('data-on', x === o);
+    });
+    document.getElementById('glideLabel').textContent = o.dataset.effort;
+    glideRoot.dataset.swap = '';
+    setTimeout(() => delete glideRoot.dataset.swap, 200);
+    glideToggle(false);
+  });
+});
