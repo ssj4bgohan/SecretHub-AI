@@ -111,22 +111,36 @@ ipcMain.on('control:mic', (e, on) => {
   if (!micWin) {
     const { width, height } = screen.getPrimaryDisplay().workAreaSize;
     micWin = new BrowserWindow({
-      width: 190, height: 64, x: Math.round(width / 2 - 95), y: height - 92,
+      width: 248, height: 70, x: Math.round(width / 2 - 124), y: height - 96,
       frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true,
       resizable: false, hasShadow: false,
       webPreferences: { contextIsolation: true, nodeIntegration: false,
         preload: path.join(__dirname, 'preload.js') },
     });
     micWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
-      <body style="margin:0;font-family:system-ui">
-      <button id="mic" title="Clique para desativar" style="width:190px;height:56px;border-radius:99px;border:1px solid rgba(255,255,255,.18);
-        background:rgba(28,28,30,.9);backdrop-filter:blur(16px);color:#fff;cursor:pointer;
-        display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600">
-        <span style="width:10px;height:10px;border-radius:50%;background:#ff453a;animation:p 1.3s infinite"></span>
-        Control ouvindo
+      <body style="margin:0;font-family:system-ui;overflow:hidden">
+      <button id="mic" title="Clique para desativar o Control" style="width:236px;height:58px;border-radius:99px;
+        border:.5px solid rgba(255,255,255,.22);background:rgba(24,24,26,.78);backdrop-filter:blur(22px) saturate(170%);
+        box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14);color:#fff;cursor:pointer;
+        display:flex;align-items:center;gap:12px;padding:0 18px;font-size:13.5px;font-weight:600;text-align:left">
+        <span class="wave"><i></i><i></i><i></i><i></i><i></i></span>
+        <span style="flex:1">Control ativo<small style="display:block;font-weight:500;color:#a7a7a1;font-size:11.5px">Ouvindo você · clique para parar</small></span>
+        <span id="timer" style="color:#a7a7a1;font-size:12px;font-variant-numeric:tabular-nums">0:00</span>
       </button>
-      <style>@keyframes p{0%,100%{opacity:1}50%{opacity:.35}}</style>
-      <script>document.getElementById('mic').onclick=()=>window.secrethub.micOff();<\/script></body>`));
+      <style>
+        .wave{display:flex;align-items:center;gap:3px;height:22px}
+        .wave i{width:3.5px;border-radius:99px;background:#fff;animation:w 1.1s ease-in-out infinite}
+        .wave i:nth-child(1){height:9px}.wave i:nth-child(2){height:17px;animation-delay:.12s}
+        .wave i:nth-child(3){height:22px;animation-delay:.24s}.wave i:nth-child(4){height:14px;animation-delay:.36s}
+        .wave i:nth-child(5){height:8px;animation-delay:.48s}
+        @keyframes w{0%,100%{transform:scaleY(.45);opacity:.55}50%{transform:scaleY(1);opacity:1}}
+      </style>
+      <script>
+        const t0=Date.now();
+        setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);
+          document.getElementById('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');},500);
+        document.getElementById('mic').onclick=()=>window.secrethub.micOff();
+      <\/script></body>`));
   }
   micWin.showInactive();
 });
@@ -194,7 +208,7 @@ ipcMain.handle('auth:login', async () => {
   try {
     const r = await fetch('https://discord.com/api/users/@me', { headers: { Authorization: 'Bearer ' + token } });
     const me = await r.json();
-    if (!me.id) return { ok: false, error: 'Discord não devolveu tua conta.' };
+    if (!me.id) return { ok: false, error: 'Discord não devolveu sua conta.' };
     const st = readState();
     st.discord = { id: me.id, username: me.username,
       avatar: me.avatar ? 'https://cdn.discordapp.com/avatars/' + me.id + '/' + me.avatar + '.png?size=128' : null };
