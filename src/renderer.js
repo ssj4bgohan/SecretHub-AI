@@ -960,14 +960,27 @@ function askQuestion(title, text, options, onPick) {
     });
     box.appendChild(b);
   });
+  const custom = document.createElement('div');
+  custom.className = 'q-custom';
+  custom.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>' +
+    '<input placeholder="Outro: escreva o que você quer…"><button>Enviar</button>';
+  const sendCustom = () => {
+    const v = custom.querySelector('input').value.trim();
+    if (!v) return;
+    box.querySelectorAll('.q-opt').forEach((x) => x.classList.remove('on'));
+    onPick?.({ label: v, custom: true });
+  };
+  custom.querySelector('button').addEventListener('click', sendCustom);
+  custom.querySelector('input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendCustom();
+  });
+  box.appendChild(custom);
   return el;
 }
 function taskList(title, tasks) {
-  const el = addCard('<div class="task-card"><div class="task-head"><h4></h4></div>' +
-    '<div class="task-progress"><i style="width:0%"></i></div><div class="task-items"></div></div>');
+  const el = addCard('<div class="task-card"><h4></h4><div class="task-items"></div></div>');
   el.querySelector('h4').textContent = title;
   const box = el.querySelector('.task-items');
-  const bar = el.querySelector('.task-progress i');
   const items = tasks.map((label) => {
     const row = document.createElement('div');
     row.className = 'task-item';
@@ -976,10 +989,7 @@ function taskList(title, tasks) {
     box.appendChild(row);
     return row;
   });
-  const update = () => {
-    const done = items.filter((i) => i.classList.contains('done')).length;
-    bar.style.width = Math.round(done / items.length * 100) + '%';
-  };
+  const update = () => {};
   return {
     doing(i) { items[i]?.classList.add('doing'); },
     done(i) { items[i]?.classList.remove('doing'); items[i]?.classList.add('done');
