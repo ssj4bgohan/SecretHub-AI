@@ -11,7 +11,7 @@ function createWindow() {
     backgroundColor: '#1f1f1e',
     frame: false,
     title: 'SecretHub AI',
-    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+    icon: path.join(__dirname, 'assets', 'logo.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -21,6 +21,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'index.html'));
 }
 
+app.setAppUserModelId('com.secrethub.ai');
 app.whenReady().then(() => {
   createWindow();
   app.on('activate', () => {
@@ -39,7 +40,12 @@ ipcMain.on('win:maximize', (e) => {
   const w = BrowserWindow.fromWebContents(e.sender);
   if (w) w.isMaximized() ? w.unmaximize() : w.maximize();
 });
-ipcMain.on('win:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());
+ipcMain.on('win:close', () => {
+  // X fecha tudo de verdade: app, cursor do Control e mic flutuante
+  BrowserWindow.getAllWindows().forEach((w) => w.destroy());
+  app.quit();
+  setTimeout(() => process.exit(0), 300);
+});
 
 ipcMain.handle('folder:pick', async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
@@ -129,4 +135,11 @@ ipcMain.on('control:mic-off', (e) => {
   BrowserWindow.getAllWindows().forEach((w) => {
     if (w !== micWin) w.webContents.send('control:mic-off');
   });
+});
+
+ipcMain.handle('file:pick', async (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'] });
+  if (r.canceled) return [];
+  return r.filePaths.map((f) => f.split(/[\\/]/).pop());
 });

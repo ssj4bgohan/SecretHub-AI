@@ -332,6 +332,18 @@
   .win-btn:hover { background:rgba(255,255,255,.1); transform:scale(1.06); }
   .win-btn.close:hover { background:#e81123; color:#fff; }
   .titlebar { padding:0 10px 0 12px; }
+
+  .plus-menu { position:absolute; left:24px; bottom:calc(100% - 6px); width:250px; padding:6px; z-index:36;
+    background:rgba(38,38,36,.94); backdrop-filter:blur(18px); border:1px solid #454542; border-radius:16px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55); opacity:0; pointer-events:none; transform:translateY(8px);
+    transition:opacity .2s, transform .2s; }
+  .plus-menu.open { opacity:1; pointer-events:auto; transform:none; }
+  .plus-menu button { width:100%; text-align:left; background:none; border:0; color:#ececec;
+    font-size:14px; font-weight:500; padding:10px 12px; border-radius:11px; cursor:pointer; }
+  .plus-menu button:hover { background:#333331; }
+  .file-chip { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.16); color:#ececec; font-size:12.5px; font-weight:600;
+    padding:5px 10px; border-radius:99px; }
 </style>
 </head>
 <body>
@@ -364,6 +376,11 @@
   <main id="main" class="empty">
     <div id="messages"><div class="wrap" id="wrap"></div></div>
     <div class="composer">
+      <div class="plus-menu" id="plusMenu">
+        <button data-plus="folder">Adicionar pasta</button>
+        <button data-plus="files">Adicionar arquivos</button>
+        <button data-plus="mention">Mencionar MCP ou GitHub</button>
+      </div>
       <div class="mention-deck" id="mentionDeck">
         <div class="mm-label">Adicionar ao contexto</div>
         <button class="mm-item" data-mention="@pasta-do-projeto">Pasta do projeto<small>arquivos e código</small></button>
@@ -374,7 +391,7 @@
       <div class="composer-box">
         <textarea id="input" rows="1" placeholder="Como posso ajudar você hoje?"></textarea>
         <div class="composer-row">
-          <button class="plus" data-tip="Adicionar ao contexto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="plus" id="plusBtn" data-tip="Adicionar ao contexto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
           <div class="folder-chip" id="folderChip" hidden></div>
           <div class="spacer"></div>
           <div class="glide-select" id="glideSelect">
