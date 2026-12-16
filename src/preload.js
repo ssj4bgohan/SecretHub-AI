@@ -12,4 +12,9 @@ contextBridge.exposeInMainWorld('secrethub', {
   controlMic: (on) => ipcRenderer.send('control:mic', on),
   micOff: () => ipcRenderer.send('control:mic-off'),
   onMicOff: (fn) => ipcRenderer.on('control:mic-off', fn),
+  authState: () => ipcRenderer.invoke('auth:state'),
+  authLogin: () => ipcRenderer.invoke('auth:login'),
+  authActivate: (key) => ipcRenderer.invoke('auth:activate', key),
+  authLogout: () => ipcRenderer.invoke('auth:logout'),
+  rpc: (details) => ipcRenderer.send('rpc:set', details),
 });

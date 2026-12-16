@@ -37,7 +37,7 @@
   .chat-item:hover, .chat-item.on { background: #262624; }
   .user-row { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border-radius: 12px; cursor: pointer; }
   .user-row:hover { background: #262624; }
-  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #7c3aed; display: grid;
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #3a3a38; display: grid;
     place-items: center; font-weight: 700; font-size: 13px; color: #fff; }
   .user-row b { font-size: 14px; } .user-row small { color: #9a9a94; font-size: 13px; }
 
@@ -52,12 +52,12 @@
   main.empty #messages { flex: 0 0 auto; overflow: visible; }
   main.empty .composer { padding-top: 30px; }
   .empty h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 40px; letter-spacing: .2px; }
-  .empty h2 .star { color: #a855f7; font-family: inherit; }
+  .empty h2 .star { color: #c9c9c4; font-family: inherit; }
   .msg { line-height: 1.65; font-size: 15.5px; white-space: pre-wrap; word-break: break-word; }
   .msg.user { align-self: flex-end; background: #2e2e2c; padding: 11px 16px; border-radius: 18px; max-width: 80%; }
   .msg.ai { align-self: flex-start; max-width: 92%; color: #ececec; }
   .typing { display: flex; gap: 5px; padding: 6px 2px; }
-  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #a855f7; animation: bounce 1s infinite; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: #c9c9c4; animation: bounce 1s infinite; }
   .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
   @keyframes bounce { 0%,100%{transform:translateY(0);opacity:.5} 50%{transform:translateY(-5px);opacity:1} }
 
@@ -95,7 +95,7 @@
   .status { width: 8px; height: 8px; border-radius: 50%; background: #55554f; flex: none; }
   .ghost-btn { width: 100%; padding: 10px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 13px;
     background: #2a2a28; color: #e3e3de; border: 1px solid #3a3a38; margin-top: 8px; }
-  .ghost-btn:hover { border-color: #7c3aed; }
+  .ghost-btn:hover { border-color: rgba(255,255,255,.35); }
 
   /* React Bits (adaptado): Noise, Blur Text, Rubber Segment, Border Glow, Glass, Lattice */
   body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:60; opacity:.05;
@@ -185,7 +185,7 @@
   .mode-item:hover { background:#262624; color:#fff; }
   .mode-item.on { background:#3a2a5e; border-color:#6d28d9; color:#fff; }
 
-  .auto-dot { width:8px; height:8px; border-radius:50%; background:#a855f7; box-shadow:0 0 10px #a855f7; flex:none; }
+  .auto-dot { width:8px; height:8px; border-radius:50%; background:#c9c9c4; box-shadow:0 0 10px rgba(255,255,255,.35); flex:none; }
   .mm-auto { display:flex; align-items:center; gap:11px; padding:10px; border-radius:12px; background:#262624; }
   .mm-auto b { font-size:14.5px; } .mm-auto small { display:block; color:#9a9a94; font-size:12.5px; margin-top:2px; }
   .glide { position:relative; display:flex; flex-direction:column; }
@@ -199,7 +199,7 @@
   .mode-row { position:relative; display:flex; gap:0; margin:12px 2px 6px; padding:4px;
     background:rgba(255,255,255,.04); border:1px solid #333331; border-radius:16px; }
   .mode-thumb { position:absolute; top:4px; bottom:4px; border-radius:12px;
-    background:linear-gradient(160deg,#7c3aed,#5b21b6); box-shadow:0 6px 18px rgba(124,58,237,.45);
+    background:linear-gradient(160deg,#f5f5f2,#d8d8d2); box-shadow:0 6px 18px rgba(0,0,0,.45);
     transition:left .38s cubic-bezier(.34,1.35,.4,1), width .38s cubic-bezier(.34,1.35,.4,1); }
   .mode-item { position:relative; z-index:1; border:0; background:none; border-radius:12px; }
   .mode-item:hover { background:none; }
@@ -253,8 +253,7 @@
   .mic-btn { width:38px; height:38px; border-radius:50%; border:0; background:none; color:#c9c9c4;
     display:grid; place-items:center; cursor:pointer; }
   .mic-btn:hover { background:#333331; color:#fff; }
-  .mic-btn.listening { background:#7c3aed; color:#fff; animation:pulseMic 1.4s infinite; }
-  @keyframes pulseMic { 0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.5)} 50%{box-shadow:0 0 0 9px rgba(124,58,237,0)} }
+  .mic-btn.listening { background:#ececec; color:#1f1f1e; }
   .ios-card { background:rgba(44,44,46,.92); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09);
     border-radius:26px; padding:22px; max-width:440px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.5); }
   .ios-card img { width:56px; height:56px; border-radius:16px; object-fit:cover; }
@@ -262,7 +261,7 @@
   .ios-card p { color:#c9c9c4; font-size:14px; line-height:1.55; margin:0 0 18px; }
   .ios-card .actions { display:flex; flex-direction:column; gap:9px; }
   .ios-card button { padding:13px; border-radius:15px; font-size:15px; font-weight:600; cursor:pointer; border:0; }
-  .ios-allow { background:#7c3aed; color:#fff; }
+  .ios-allow { background:transparent; color:#0a84ff; }
   .ios-once { background:rgba(255,255,255,.1); color:#fff; }
   .ios-deny { background:none; color:#ff6961; }
   .folder-card { background:#262624; border:1px solid #3a3a38; border-radius:18px; padding:16px 18px; max-width:92%; }
@@ -294,7 +293,7 @@
   .glide-select__trigger:hover, .glide-select__trigger[aria-expanded='true'] { background:#333331; }
 
   .folder-chip { display:inline-flex; align-items:center; gap:7px; max-width:260px;
-    background:rgba(124,58,237,.16); border:1px solid rgba(124,58,237,.45); color:#e9d5ff;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18); color:#ececec;
     font-size:13px; font-weight:600; padding:6px 12px; border-radius:99px; }
   .folder-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .folder-chip button { background:none; border:0; color:#c4b5fd; cursor:pointer; padding:0; display:grid; place-items:center; }
@@ -344,6 +343,36 @@
   .file-chip { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.07);
     border:1px solid rgba(255,255,255,.16); color:#ececec; font-size:12.5px; font-weight:600;
     padding:5px 10px; border-radius:99px; }
+
+  .login-overlay { position:fixed; inset:0; z-index:90; display:grid; place-items:center;
+    background:rgba(10,10,10,.72); backdrop-filter:blur(14px); }
+  .login-card { width:360px; max-width:calc(100vw - 48px); text-align:center; padding:34px 30px;
+    background:rgba(38,38,36,.92); border:1px solid rgba(255,255,255,.1); border-radius:26px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6); }
+  .login-card img { width:64px; height:64px; border-radius:18px; object-fit:cover; }
+  .login-card h2 { font-size:24px; margin:16px 0 8px; }
+  .login-card p { color:#c9c9c4; font-size:14px; line-height:1.55; margin:0 0 22px; }
+  .login-user { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:16px; font-weight:600; }
+  .login-user img { width:34px; height:34px; border-radius:50%; }
+  .login-discord, .login-enter { width:100%; padding:13px; border-radius:14px; border:0; cursor:pointer;
+    font-size:15px; font-weight:700; }
+  .login-discord { background:#5865f2; color:#fff; margin-bottom:12px; }
+  .login-enter { background:#ececec; color:#1f1f1e; }
+  .login-key { width:100%; box-sizing:border-box; padding:13px; margin-bottom:12px; text-align:center;
+    background:#171716; border:1px solid #454542; border-radius:14px; color:#ececec;
+    font-size:15px; letter-spacing:1px; outline:none; text-transform:uppercase; }
+  .login-key:focus { border-color:#9a9a94; }
+  .toasts { position:fixed; top:52px; left:50%; transform:translateX(-50%); z-index:120;
+    display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
+  .toast { background:rgba(38,38,36,.94); backdrop-filter:blur(16px); color:#ececec;
+    border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:12px 18px;
+    font-size:14px; font-weight:600; box-shadow:0 16px 44px rgba(0,0,0,.5);
+    animation:toastIn .3s cubic-bezier(.2,.9,.3,1.2); max-width:80vw; text-align:center; }
+  .toast.error { border-color:rgba(255,69,58,.55); }
+  .toast.success { border-color:rgba(48,209,88,.55); }
+  @keyframes toastIn { from { opacity:0; transform:translateY(-12px) scale(.96); } to { opacity:1; transform:none; } }
+  .toast.out { opacity:0; transform:translateY(-8px); transition:opacity .25s, transform .25s; }
+  .user-row img.avatar-img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
 </style>
 </head>
 <body>
@@ -409,7 +438,7 @@
           <button class="mic-btn" id="micBtn" data-tip="Falar com o Control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
           <div class="ctx-meter" data-tip="Contexto usado"><svg width="22" height="22" viewBox="0 0 36 36">
               <circle cx="18" cy="18" r="15.5" fill="none" stroke="#3a3a38" stroke-width="4"/>
-              <circle id="ctxRing" cx="18" cy="18" r="15.5" fill="none" stroke="#a855f7" stroke-width="4"
+              <circle id="ctxRing" cx="18" cy="18" r="15.5" fill="none" stroke="#c9c9c4" stroke-width="4"
                 stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="88" transform="rotate(-90 18 18)"/>
             </svg></div>
           <button class="send" id="send" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -422,5 +451,17 @@
   <div class="ios-overlay" id="iosOverlay">
     <div class="ios-alert" id="iosAlert"></div>
   </div>
+  <div class="login-overlay" id="loginOverlay" hidden>
+    <div class="login-card">
+      <img src="assets/logo.png" alt="">
+      <h2>SecretHub AI</h2>
+      <p id="loginText">Entra com teu Discord e cola tua key pessoal.<br>Plano de R$ 10,00/mês.</p>
+      <div class="login-user" id="loginUser" hidden></div>
+      <button class="login-discord" id="loginDiscord">Entrar com Discord</button>
+      <input class="login-key" id="loginKey" placeholder="SH-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+      <button class="login-enter" id="loginEnter">Ativar e entrar</button>
+    </div>
+  </div>
+  <div class="toasts" id="toasts"></div>
 </body>
 </html>

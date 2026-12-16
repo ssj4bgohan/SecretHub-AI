@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, screen, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -143,3 +143,112 @@ ipcMain.handle('file:pick', async (e) => {
   if (r.canceled) return [];
   return r.filePaths.map((f) => f.split(/[\\/]/).pop());
 });
+
+// ===== Login Discord + key pessoal + Rich Presence =====
+const DISCORD_CLIENT_ID = '1582247634259808276';
+const LICENSE_API = 'https://secrethub-bot.onrender.com';
+const statePath = () => path.join(app.getPath('userData'), 'state.json');
+const readState = () => { try { return JSON.parse(fs.readFileSync(statePath(), 'utf8')); } catch { return {}; } };
+const writeState = (st) => { try { fs.writeFileSync(statePath(), JSON.stringify(st)); } catch {} };
+
+ipcMain.handle('auth:state', () => {
+  const st = readState();
+  return { discord: st.discord || null, activation: st.activation || null };
+});
+ipcMain.handle('auth:login', async () => {
+  const http = require('http');
+  const redirect = 'http://127.0.0.1:53682/callback';
+  const url = 'https://discord.com/oauth2/authorize?client_id=' + DISCORD_CLIENT_ID +
+    '&response_type=token&scope=identify&redirect_uri=' + encodeURIComponent(redirect);
+  const token = await new Promise((resolve) => {
+    const srv = http.createServer((req, res) => {
+      if (req.url.startsWith('/callback')) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end('<body style="background:#171716;color:#ececec;font-family:sans-serif;text-align:center;padding-top:18vh">' +
+          '<h2>SecretHub AI</h2><p>Login recebido. Pode fechar esta aba e voltar pro app.</p>' +
+          '<script>const t=new URLSearchParams(location.hash.slice(1)).get("access_token");' +
+          'fetch("/token?t="+encodeURIComponent(t||"")).then(()=>setTimeout(()=>window.close(),600))<\/script></body>');
+      } else if (req.url.startsWith('/token')) {
+        const tk = new URL(req.url, 'http://x').searchParams.get('t');
+        res.writeHead(200); res.end('ok');
+        srv.close(); resolve(tk || null);
+      } else { res.writeHead(404); res.end(); }
+    });
+    srv.on('error', () => resolve(null));
+    srv.listen(53682, '127.0.0.1', () => shell.openExternal(url));
+    setTimeout(() => { try { srv.close(); } catch {} resolve(null); }, 5 * 60 * 1000);
+  });
+  if (!token) return { ok: false, error: 'Login cancelado ou demorou demais.' };
+  try {
+    const r = await fetch('https://discord.com/api/users/@me', { headers: { Authorization: 'Bearer ' + token } });
+    const me = await r.json();
+    if (!me.id) return { ok: false, error: 'Discord não devolveu tua conta.' };
+    const st = readState();
+    st.discord = { id: me.id, username: me.username,
+      avatar: me.avatar ? 'https://cdn.discordapp.com/avatars/' + me.id + '/' + me.avatar + '.png?size=128' : null };
+    writeState(st);
+    return { ok: true, discord: st.discord };
+  } catch { return { ok: false, error: 'Sem conexão com o Discord.' }; }
+});
+ipcMain.handle('auth:activate', async (_e, key) => {
+  const st = readState();
+  if (!st.discord) return { ok: false, error: 'Entra com o Discord primeiro.' };
+  try {
+    const r = await fetch(LICENSE_API + '/api/activate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, discordId: st.discord.id }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!data.ok) return { ok: false, error: data.error || 'Key recusada.' };
+    st.activation = { username: data.username || st.discord.username,
+      avatar: data.avatar || st.discord.avatar, expiresAt: data.expiresAt || null, at: Date.now() };
+    writeState(st);
+    return { ok: true, activation: st.activation };
+  } catch { return { ok: false, error: 'Servidor fora do ar. Tenta de novo em instantes.' }; }
+});
+ipcMain.handle('auth:logout', () => {
+  const st = readState();
+  delete st.discord; delete st.activation;
+  writeState(st);
+  return { ok: true };
+});
+
+// Rich Presence via socket IPC do Discord (sem dependência)
+function richPresence(details) {
+  const net = require('net');
+  const start = Math.floor(Date.now() / 1000);
+  const frame = (op, payload) => {
+    const body = Buffer.from(JSON.stringify(payload));
+    const head = Buffer.alloc(8);
+    head.writeInt32LE(op, 0); head.writeInt32LE(body.length, 4);
+    return Buffer.concat([head, body]);
+  };
+  for (let i = 0; i < 10; i++) {
+    const pipe = process.platform === 'win32'
+      ? '\\\\.\\pipe\\discord-ipc-' + i
+      : path.join(process.env.XDG_RUNTIME_DIR || '/tmp', 'discord-ipc-' + i);
+    const sock = net.connect(pipe);
+    sock.on('error', () => sock.destroy());
+    sock.on('connect', () => {
+      sock.write(frame(0, { v: 1, client_id: DISCORD_CLIENT_ID }));
+      setTimeout(() => {
+        sock.write(frame(1, {
+          cmd: 'SET_ACTIVITY',
+          args: { pid: process.pid, activity: {
+            details: details || 'SecretHub AI',
+            state: 'Chat · Pastas · MCP · Git · Control',
+            timestamps: { start },
+            assets: { large_image: 'logo', large_text: 'SecretHub AI' },
+          } },
+          nonce: String(Date.now()),
+        }));
+      }, 300);
+    });
+    // mantém só a primeira conexão viva
+    global.__rpcSock?.destroy();
+    global.__rpcSock = sock;
+    break;
+  }
+}
+ipcMain.on('rpc:set', (_e, details) => richPresence(details));
+app.whenReady().then(() => setTimeout(() => richPresence('SecretHub AI'), 1500));

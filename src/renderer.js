@@ -37,11 +37,6 @@ function submit() {
   const first = !started;
   addMsg('user', text);
   if (!first) { reply(); return; }
-  const item = document.createElement('div');
-  item.className = 'chat-item on';
-  item.textContent = text.slice(0, 34);
-  history.querySelectorAll('.chat-item').forEach((i) => i.classList.remove('on'));
-  history.prepend(item);
   reply();
 }
 function reply() {
@@ -393,3 +388,124 @@ plusMenu.querySelectorAll('[data-plus]').forEach((b) => b.addEventListener('clic
     });
   }
 }));
+
+// ===== Toasts =====
+function toast(text, type) {
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = text;
+  box.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 280); }, 3600);
+}
+
+// ===== Login real: Discord + key pessoal =====
+let currentUser = null;
+function showUser(u) {
+  currentUser = u;
+  const row = document.querySelector('.user-row');
+  if (!row || !u) return;
+  row.innerHTML = (u.avatar
+    ? '<img class="avatar-img" src="' + u.avatar + '" alt="">'
+    : '<div class="avatar">?</div>') +
+    '<div><b></b> <small>· R$ 10,00/mês</small></div>';
+  row.querySelector('b').textContent = u.username;
+}
+async function initAuth() {
+  const st = await window.secrethub.authState();
+  const overlay = document.getElementById('loginOverlay');
+  if (st.activation && (!st.activation.expiresAt || Date.now() < st.activation.expiresAt)) {
+    showUser(st.activation);
+    overlay.hidden = true;
+    window.secrethub.rpc('SecretHub AI');
+    return;
+  }
+  overlay.hidden = false;
+  if (st.discord) {
+    const lu = document.getElementById('loginUser');
+    lu.hidden = false;
+    lu.innerHTML = (st.discord.avatar ? '<img src="' + st.discord.avatar + '" alt="">' : '') + '<span></span>';
+    lu.querySelector('span').textContent = st.discord.username;
+    document.getElementById('loginDiscord').textContent = 'Trocar de conta';
+  }
+  if (st.activation?.expiresAt && Date.now() >= st.activation.expiresAt)
+    toast('Teu plano venceu. Renova no servidor e cola a key nova.', 'error');
+}
+document.getElementById('loginDiscord').addEventListener('click', async () => {
+  const r = await window.secrethub.authLogin();
+  if (!r.ok) return toast(r.error || 'Login falhou.', 'error');
+  toast('Discord conectado: ' + r.discord.username, 'success');
+  initAuth();
+});
+document.getElementById('loginEnter').addEventListener('click', async () => {
+  const key = document.getElementById('loginKey').value.trim();
+  if (!key) return toast('Cola tua key primeiro.', 'error');
+  const r = await window.secrethub.authActivate(key);
+  if (!r.ok) return toast(r.error || 'Key recusada.', 'error');
+  toast('Bem-vindo, ' + r.activation.username + '!', 'success');
+  initAuth();
+});
+initAuth();
+
+// ===== Histórico e contexto reais (persistidos) =====
+const store = {
+  get chats() { try { return JSON.parse(localStorage.getItem('sh-chats') || '[]'); } catch { return []; } },
+  set chats(v) { localStorage.setItem('sh-chats', JSON.stringify(v.slice(0, 60))); },
+};
+let activeChat = null;
+function saveChat() {
+  if (!activeChat) return;
+  const chats = store.chats;
+  const i = chats.findIndex((c) => c.id === activeChat.id);
+  if (i >= 0) chats[i] = activeChat; else chats.unshift(activeChat);
+  store.chats = chats;
+  renderHistory();
+  updateContext();
+}
+function renderHistory() {
+  history.innerHTML = '';
+  store.chats.forEach((c) => {
+    const item = document.createElement('div');
+    item.className = 'chat-item' + (activeChat?.id === c.id ? ' on' : '');
+    item.textContent = c.title;
+    item.addEventListener('click', () => openChat(c.id));
+    history.appendChild(item);
+  });
+}
+function openChat(id) {
+  const c = store.chats.find((x) => x.id === id);
+  if (!c) return;
+  activeChat = c;
+  started = true;
+  document.getElementById('main').classList.remove('empty');
+  wrap.innerHTML = '';
+  c.messages.forEach((m) => {
+    const el = document.createElement('div');
+    el.className = 'msg ' + m.role;
+    el.textContent = m.text;
+    wrap.appendChild(el);
+  });
+  renderHistory();
+  updateContext();
+}
+function updateContext() {
+  const chars = (activeChat?.messages || []).reduce((n, m) => n + m.text.length, 0);
+  const pct = Math.min(100, Math.round(chars / 4 / 1280)); // ~tokens de 128k
+  const ring = document.getElementById('ctxRing');
+  if (ring) ring.style.strokeDashoffset = String(97.4 * (1 - pct / 100));
+  const meter = document.querySelector('.ctx-meter');
+  if (meter) meter.dataset.tip = 'Contexto usado: ' + pct + '%';
+}
+const _addMsg = addMsg;
+addMsg = function (role, text) {
+  const el = _addMsg(role, text);
+  if (text) {
+    if (!activeChat) activeChat = { id: Date.now(), title: text.slice(0, 34), messages: [] };
+    activeChat.messages.push({ role, text });
+    saveChat();
+  }
+  return el;
+};
+document.getElementById('newChat').addEventListener('click', () => { activeChat = null; updateContext(); });
+renderHistory();
+updateContext();
