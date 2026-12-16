@@ -65,7 +65,7 @@ input.addEventListener('input', refresh);
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
 });
-send.addEventListener('click', submit);
+send.addEventListener('click', () => submit());
 document.getElementById('newChat').addEventListener('click', () => {
   started = false; emptyState(); input.focus();
 });
@@ -79,8 +79,6 @@ document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('cl
   document.querySelectorAll('#modes button').forEach((i) => i.classList.remove('on'));
   b.classList.add('on');
 }));
-document.getElementById('toggleRight').addEventListener('click', () =>
-  document.getElementById('rightPanel').classList.toggle('open'));
 document.getElementById('winMin').addEventListener('click', () => window.secrethub.minimize());
 document.getElementById('winMax').addEventListener('click', () => window.secrethub.maximize());
 document.getElementById('winClose').addEventListener('click', () => window.secrethub.close());
@@ -112,3 +110,53 @@ box.addEventListener('pointermove', (e) => {
   box.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
   box.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
 });
+
+const modelMenu = document.getElementById('modelMenu');
+document.getElementById('modelBtn').addEventListener('click', (e) => {
+  e.stopPropagation(); modelMenu.classList.toggle('open');
+});
+document.addEventListener('click', (e) => {
+  if (!modelMenu.contains(e.target)) modelMenu.classList.remove('open');
+});
+modelMenu.querySelectorAll('.mm-item').forEach((b) => b.addEventListener('click', () => {
+  modelMenu.querySelectorAll('.mm-item').forEach((i) => i.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('modelName').textContent = b.dataset.model;
+}));
+modelMenu.querySelectorAll('.mm-efforts button').forEach((b) => b.addEventListener('click', () => {
+  modelMenu.querySelectorAll('.mm-efforts button').forEach((i) => i.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('modelEffort').textContent = b.dataset.effort;
+}));
+
+// Mention Deck: digitar @ abre o menu de contexto
+const mentionDeck = document.getElementById('mentionDeck');
+input.addEventListener('input', () => {
+  mentionDeck.classList.toggle('open', /(^|\s)@$/.test(input.value));
+});
+mentionDeck.querySelectorAll('[data-mention]').forEach((b) => b.addEventListener('click', () => {
+  input.value = input.value.replace(/@$/, b.dataset.mention + ' ');
+  mentionDeck.classList.remove('open'); refresh(); input.focus();
+}));
+// Agent Gate: no modo Control, pede permissão antes de agir
+const _submit = submit;
+submit = function () {
+  const mode = document.querySelector('#modes button.on')?.dataset.mode;
+  if (mode !== 'Control' || !input.value.trim()) return _submit();
+  const text = input.value.trim(); input.value = ''; refresh();
+  addMsg('user', text);
+  const gate = document.createElement('div');
+  gate.className = 'msg ai agent-gate';
+  gate.innerHTML = '<b>Permitir esta ação?</b><p>O SecretHub Control quer agir no seu computador: “' +
+    text.replace(/</g, '&lt;') + '”. Nada é feito sem a sua autorização.</p>' +
+    '<div class="actions"><button class="gate-allow">Permitir</button>' +
+    '<button class="gate-deny">Negar</button></div>';
+  wrap.appendChild(gate);
+  document.getElementById('messages').scrollTop = 1e9;
+  gate.querySelector('.gate-allow').addEventListener('click', () => {
+    gate.innerHTML = '<b>Permitido.</b><p>O Control ainda está sendo ligado — em breve executo isso de verdade.</p>';
+  });
+  gate.querySelector('.gate-deny').addEventListener('click', () => {
+    gate.innerHTML = '<b>Negado.</b><p>Nada foi feito no seu computador.</p>';
+  });
+};
