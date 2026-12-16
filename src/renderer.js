@@ -365,3 +365,31 @@ function stopControlMic() {
   window.secrethub.controlHide();
 }
 window.secrethub.onMicOff(() => stopControlMic());
+
+// Botão + funcional
+const plusMenu = document.getElementById('plusMenu');
+document.getElementById('plusBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  plusMenu.classList.toggle('open');
+});
+document.addEventListener('click', (e) => {
+  if (!plusMenu.contains(e.target)) plusMenu.classList.remove('open');
+});
+plusMenu.querySelectorAll('[data-plus]').forEach((b) => b.addEventListener('click', async () => {
+  plusMenu.classList.remove('open');
+  if (b.dataset.plus === 'folder') askFolder();
+  if (b.dataset.plus === 'mention') {
+    input.value += (input.value && !input.value.endsWith(' ') ? ' ' : '') + '@';
+    input.focus();
+    mentionDeck.classList.add('open');
+  }
+  if (b.dataset.plus === 'files') {
+    const names = await window.secrethub.pickFiles();
+    names.forEach((name) => {
+      const chip = document.createElement('span');
+      chip.className = 'file-chip';
+      chip.textContent = name;
+      document.getElementById('folderChip').after(chip);
+    });
+  }
+}));

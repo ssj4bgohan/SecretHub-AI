@@ -29,7 +29,7 @@
       "artifactName": "SecretHub-AI.${ext}"
     },
     "win": {
-      "target": "portable",
+      "icon": "build/icon.ico",
       "signAndEditExecutable": false
     }
   }
