@@ -513,6 +513,18 @@ function updateContext() {
   if (meter) meter.dataset.tip = 'Contexto usado: ' + pct + '%';
 }
 
+function aiMemory() { try { return JSON.parse(localStorage.getItem('sh-memory') || '[]'); } catch { return []; } }
+function learnFrom(text) {
+  const clean = text.trim();
+  if (clean.length < 8) return;
+  const interesting = /(meu nome|me chama|eu sou|eu gosto|eu amo|eu odeio|meu projeto|minha|meu |lembra|não esquece|prefiro|trabalho|moro|tenho|quero|preciso)/i.test(clean);
+  if (!interesting) return;
+  const mem = aiMemory();
+  const note = clean.slice(0, 160);
+  if (mem.some((m) => m.note === note)) return;
+  mem.unshift({ note, at: Date.now() });
+  localStorage.setItem('sh-memory', JSON.stringify(mem.slice(0, 200)));
+}
 function recordUsage() {
   const log = JSON.parse(localStorage.getItem('sh-usage') || '[]');
   log.push(Date.now());
@@ -533,7 +545,7 @@ function usageStats() {
 const _addMsg = addMsg;
 addMsg = function (role, text) {
   const el = _addMsg(role, text);
-  if (role === 'user' && text) recordUsage();
+  if (role === 'user' && text) { recordUsage(); learnFrom(text); }
   if (text) {
     if (!activeChat) activeChat = { id: Date.now(), title: text.slice(0, 34), messages: [] };
     activeChat.messages.push({ role, text });
@@ -586,9 +598,9 @@ function chatMenu(chat, anchor) {
 }
 
 // ===== Configurações (clicar no nick) =====
-document.querySelector('.user-row').addEventListener('click', openSettings);
+document.querySelector('.user-row').addEventListener('click', () => openSettings('conta'));
 function openSettings(cat) {
-  cat = cat || 'conta';
+  if (!['conta','uso','tema','memoria','sobre'].includes(cat)) cat = 'conta';
   const u = currentUser || { username: 'Visitante' };
   const chats = store.chats;
   const msgs = chats.reduce((n, c) => n + c.messages.length, 0);
@@ -636,19 +648,25 @@ function openSettings(cat) {
           <span class="val">${(document.querySelector('.ctx-meter')?.dataset.tip || '').replace('Contexto usado: ', '') || '0%'}</span></div>
       </div>`,
     tema: `<h3>Tema</h3><p class="sub">Como o app aparece pra ti. Fica salvo neste PC.</p>
-      <div class="ios-group">${[['dark','Escuro','O padrão do SecretHub AI'],['black','Preto total','Fundo 100% preto'],['gray','Cinza','Um pouco mais claro']]
+      <div class="ios-group">${[['dark','Escuro','O padrão do SecretHub AI'],['black','Preto total','Fundo 100% preto'],['gray','Cinza','Um pouco mais claro'],['light','Claro','Fundo claro, texto escuro'],['purple','Roxo','No tom da logo'],['blue','Azul noite','Azul bem escuro'],['green','Verde floresta','Verde bem escuro'],['wine','Vinho','Vermelho bem escuro']]
         .map(([v,l,d]) => '<div class="ios-row"><div><b>' + l + '</b><small>' + d + '</small></div>' +
           '<button data-theme="' + v + '">' + (theme === v ? 'Atual' : 'Usar') + '</button></div>').join('')}
       </div>`,
-    memoria: `<h3>Memória</h3><p class="sub">O que o app guarda neste computador.</p>
+    memoria: `<h3>Memória</h3><p class="sub">Tudo que tu conversa, a IA vai anotando aqui pra lembrar depois.</p>
       <div class="ios-group">
-        <div class="ios-row"><div><b>Histórico de conversas</b>
-          <small>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens, só neste PC</small></div>
-          <button class="danger" id="setWipe">Apagar tudo</button></div>
-        <div class="ios-row"><div><b>Pastas conectadas</b>
-          <small>${currentFolder ? 'Uma pasta conectada nesta sessão' : 'Nenhuma pasta conectada agora'}</small></div>
-          <span class="val">${currentFolder ? '1' : '0'}</span></div>
-      </div>`,
+        <div class="ios-row"><div><b>${aiMemory().length} anotaç${aiMemory().length === 1 ? 'ão' : 'ões'}</b>
+          <small>Guardadas só neste PC, a IA usa nas próximas conversas</small></div>
+          <button class="danger" id="setWipeMem">Esquecer tudo</button></div>
+      </div>
+      <div class="ios-group">${aiMemory().length
+        ? aiMemory().map((m, i) => '<div class="ios-row"><div><b style="font-weight:500"></b>' +
+            '<small>' + new Date(m.at).toLocaleDateString('pt-BR') + '</small></div>' +
+            '<button data-forget="' + i + '">Esquecer</button></div>').join('')
+        : '<div class="ios-row"><div><b>Nada anotado ainda</b><small>Conversa com a IA que ela começa a anotar</small></div></div>'}
+      </div>
+      <div class="ios-group"><div class="ios-row"><div><b>Histórico de conversas</b>
+        <small>${chats.length} conversa${chats.length === 1 ? '' : 's'} · ${msgs} mensagens</small></div>
+        <button class="danger" id="setWipe">Apagar histórico</button></div></div>`,
     sobre: `<h3>Sobre</h3><p class="sub">SecretHub AI, a IA pra desenvolvedores.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>Versão</b><small>App de PC</small></div><span class="val">0.1.0</span></div>
@@ -673,6 +691,20 @@ function openSettings(cat) {
   box.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
     localStorage.setItem('sh-theme', b.dataset.theme); applyTheme(); openSettings('tema');
   }));
+  box.querySelectorAll('[data-forget]').forEach((b, i) => {
+    const m = aiMemory()[i];
+    const label = b.closest('.ios-row')?.querySelector('b');
+    if (label && m) label.textContent = m.note;
+    b.addEventListener('click', () => {
+      const mem = aiMemory(); mem.splice(i, 1);
+      localStorage.setItem('sh-memory', JSON.stringify(mem));
+      openSettings('memoria');
+    });
+  });
+  box.querySelector('#setWipeMem')?.addEventListener('click', () => {
+    localStorage.removeItem('sh-memory'); openSettings('memoria');
+    toast('A IA esqueceu tudo.', 'success');
+  });
   box.querySelector('#setWipe')?.addEventListener('click', () => {
     store.chats = []; activeChat = null; started = false; emptyState(); renderHistory(); updateContext();
     closeSettings(); toast('Memória apagada.', 'success');
@@ -691,7 +723,7 @@ document.getElementById('settingsOverlay').addEventListener('click', (e) => {
 });
 function applyTheme() {
   const theme = localStorage.getItem('sh-theme') || 'dark';
-  document.body.classList.toggle('theme-black', theme === 'black');
-  document.body.classList.toggle('theme-gray', theme === 'gray');
+  ['black','gray','light','purple','blue','green','wine'].forEach((v) =>
+    document.body.classList.toggle('theme-' + v, theme === v));
 }
 applyTheme();
