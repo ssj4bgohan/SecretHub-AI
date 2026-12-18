@@ -1,5 +1,6 @@
 // SecretHub AI — sidebar esquerda, chat no meio, painel na direita.
-const APP_VERSION = '0.3.8';
+const APP_VERSION = '0.3.9';
+let advancedMode = false;
 const wrap = document.getElementById('wrap');
 const input = document.getElementById('input');
 const send = document.getElementById('send');
@@ -86,7 +87,7 @@ async function reply(userText) {
   try {
     const res = await fetch('https://secrethub-bot.onrender.com/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ discordId: currentUser?.id, mode, skills: skillNames,
+      body: JSON.stringify({ discordId: currentUser?.id, mode, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, skills: skillNames,
         effort: EFFORTS[effortIdx] || 'Médio',
         folder: currentFolder ? { name: currentFolder.split(/[\\/]/).filter(Boolean).pop(),
           entries: currentFolderEntries.slice(0, 120).map((e) => e.name || e) } : null, image: pendingImage,
@@ -234,6 +235,14 @@ document.querySelectorAll('.mode-item').forEach((b) => b.addEventListener('click
 document.getElementById('winMin').addEventListener('click', () => window.secrethub.minimize());
 document.getElementById('winMax').addEventListener('click', () => window.secrethub.maximize());
 document.getElementById('winClose').addEventListener('click', () => window.secrethub.close());
+const advancedModeBtn = document.getElementById('advancedModeBtn');
+advancedModeBtn?.addEventListener('click', () => {
+  if (!currentUser || !(currentUser.tags || []).includes('Dev')) return;
+  advancedMode = !advancedMode;
+  advancedModeBtn.classList.toggle('on', advancedMode);
+  advancedModeBtn.setAttribute('aria-pressed', String(advancedMode));
+  toast(advancedMode ? 'Modo avançado ativado para tarefas legítimas de desenvolvimento.' : 'Modo avançado desativado.', 'success');
+});
 
 const placeholders = {
   Chat: 'Como posso ajudar você hoje?',
@@ -511,12 +520,18 @@ async function runControl(text) {
     try {
       const res = await fetch('https://secrethub-bot.onrender.com/api/control-step', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ discordId: currentUser?.id, goal: text, image, history }),
+        body: JSON.stringify({ discordId: currentUser?.id, goal: text, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, image, history }),
+        signal: AbortSignal.timeout(25000),
       });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       data = await res.json().catch(() => ({}));
-    } catch {}
+    } catch (err) {
+      addMsg('ai', 'O Control não conseguiu consultar o servidor (' + (err?.name === 'TimeoutError' ? 'tempo esgotado' : (err?.message || 'falha de conexão')) + '). Confira sua internet e tente novamente.');
+      window.secrethub.controlHide();
+      return;
+    }
     const s = data.step;
-    if (!data.ok || !s) { addMsg('ai', 'O Control está com alta demanda agora. Tente de novo em instantes.'); return; }
+    if (!data.ok || !s) { addMsg('ai', 'O Control não recebeu uma etapa válida do servidor: ' + String(data.error || data.message || 'resposta vazia').slice(0, 220)); window.secrethub.controlHide(); return; }
     window.secrethub.controlCursor({ x: s.x ?? 0.5, y: s.y ?? 0.4, msg: s.msg || 'Trabalhando…', size: controlTextSize });
     history.push(s.action + ': ' + (s.msg || ''));
     if (s.action === 'done') { addMsg('ai', s.msg || 'Pronto.'); return; }
@@ -525,14 +540,20 @@ async function runControl(text) {
       return;
     }
     if (s.action === 'wait') { await new Promise((r) => setTimeout(r, 2000)); continue; }
-    if (s.action === 'open') { await window.secrethub.openApp(String(s.app || '').toLowerCase()); }
+    let actionResult = { ok: true };
+    if (s.action === 'open') actionResult = await window.secrethub.openApp(String(s.app || '').toLowerCase());
     else if (s.action === 'click' || s.action === 'doubleclick') {
       await new Promise((r) => setTimeout(r, 600));
-      await window.secrethub.inputAction({ type: s.action, x: s.x, y: s.y });
+      actionResult = await window.secrethub.inputAction({ type: s.action, x: s.x, y: s.y });
     }
-    else if (s.action === 'type') await window.secrethub.inputAction({ type: 'type', text: s.text || '' });
-    else if (s.action === 'key') await window.secrethub.inputAction({ type: 'key', key: s.key || 'ENTER' });
-    else if (s.action === 'scroll') await window.secrethub.inputAction({ type: 'scroll', dir: s.dir || 'down' });
+    else if (s.action === 'type') actionResult = await window.secrethub.inputAction({ type: 'type', text: s.text || '' });
+    else if (s.action === 'key') actionResult = await window.secrethub.inputAction({ type: 'key', key: s.key || 'ENTER' });
+    else if (s.action === 'scroll') actionResult = await window.secrethub.inputAction({ type: 'scroll', dir: s.dir || 'down' });
+    if (actionResult && actionResult.ok === false) {
+      addMsg('ai', 'Não consegui executar a ação: ' + String(actionResult.error || 'o Windows recusou a operação').slice(0, 220));
+      window.secrethub.controlHide();
+      return;
+    }
     await new Promise((r) => setTimeout(r, 1200));
   }
   addMsg('ai', 'Fiz vários passos, mas não terminei. Me diga como continuar.');
@@ -672,6 +693,12 @@ function showUser(u) {
     : '<div class="avatar">?</div>') +
     '<div><b></b> <small>· Plus</small><span class="tags"></span></div>';
   row.querySelector('b').textContent = u.username;
+  const advancedButton = document.getElementById('advancedModeBtn');
+  if (advancedButton) {
+    const isOwner = (u.tags || []).includes('Dev');
+    advancedButton.hidden = !isOwner;
+    if (!isOwner) { advancedMode = false; advancedButton.classList.remove('on'); advancedButton.setAttribute('aria-pressed', 'false'); }
+  }
   (u.tags || []).forEach((tag) => {
     const img = document.createElement('img');
     img.className = 'user-tag-img' + (tag === 'Dev' ? ' dev' : '');
