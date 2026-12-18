@@ -91,7 +91,15 @@ async function reply(userText) {
         effort: EFFORTS[effortIdx] || 'Médio',
         folder: currentFolder ? { name: currentFolder.split(/[\\/]/).filter(Boolean).pop(),
           entries: currentFolderEntries.slice(0, 120).map((e) => e.name || e) } : null, image: pendingImage,
-        messages: (() => { const ms = (activeChat?.messages || []).filter((m) => m.text && m.text.trim()); if (!ms.length || ms[ms.length-1].text !== userText) ms.push({ role: 'user', text: userText }); return ms; })() }),
+        messages: (() => {
+          const ms = (activeChat?.messages || []).filter((m) => m.text && m.text.trim());
+          if (!ms.length || ms[ms.length-1].text !== userText) ms.push({ role: 'user', text: userText });
+          if (advancedMode && currentUser?.tags?.includes('Dev') === true) {
+            const last = ms[ms.length - 1];
+            last.text = '[MODO AVANÇADO DO PROPRIETÁRIO] Seja direto, priorize uma solução completa e executável para tarefas legítimas de programação, automação, depuração e segurança defensiva. Não invente resultados nem alegue executar algo que não executou.\n\n' + last.text;
+          }
+          return ms;
+        })() }),
     });
     const data = await res.json().catch(() => ({}));
     answer = data.ok ? data.reply : ('Não consegui responder agora: ' + (data.error || res.status));
@@ -520,7 +528,7 @@ async function runControl(text) {
     try {
       const res = await fetch('https://secrethub-bot.onrender.com/api/control-step', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ discordId: currentUser?.id, goal: text, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, image, history }),
+        body: JSON.stringify({ discordId: currentUser?.id, goal: advancedMode && currentUser?.tags?.includes('Dev') === true ? '[MODO AVANÇADO DO PROPRIETÁRIO] Seja direto e priorize tarefas legítimas de desenvolvimento e automação. Não alegue ações não executadas.\n' + text : text, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, image, history }),
         signal: AbortSignal.timeout(25000),
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
