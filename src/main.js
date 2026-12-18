@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, dialog, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, screen, shell, Tray, Menu, nativeImage } = require('electron');
+let tray = null; let mainWin = null; let quitting = false;
 const fs = require('fs');
 const path = require('path');
 
@@ -18,20 +19,42 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+  mainWin = win;
   win.loadFile(path.join(__dirname, 'index.html'));
+  // fechar esconde para a bandeja: continua em segundo plano (presença contando horas)
+  win.on('close', (e) => { if (!quitting) { e.preventDefault(); win.hide(); } });
 }
 
 app.setAppUserModelId('com.secrethub.ai');
+// instância única: reabrir pelo atalho com o app na bandeja só traz a janela de volta
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWin) {
+      if (mainWin.isMinimized()) mainWin.restore();
+      mainWin.show();
+      mainWin.focus();
+    }
+  });
+}
 app.whenReady().then(() => {
   createWindow();
+  try {
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'logo.png')).resize({ width: 16, height: 16 }));
+    tray.setToolTip('SecretHub AI');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Abrir SecretHub AI', click: () => { mainWin?.show(); mainWin?.focus(); } },
+      { label: 'Sair', click: () => { quitting = true; app.quit(); } },
+    ]));
+    tray.on('click', () => { mainWin?.show(); mainWin?.focus(); });
+  } catch {}
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+app.on('window-all-closed', () => { /* fica na bandeja */ });
 
 ipcMain.handle('app:version', () => app.getVersion());
 
@@ -41,10 +64,8 @@ ipcMain.on('win:maximize', (e) => {
   if (w) w.isMaximized() ? w.unmaximize() : w.maximize();
 });
 ipcMain.on('win:close', () => {
-  // X fecha tudo de verdade: app, cursor do Control e mic flutuante
-  BrowserWindow.getAllWindows().forEach((w) => w.destroy());
-  app.quit();
-  setTimeout(() => process.exit(0), 300);
+  // X esconde para a bandeja, continua em segundo plano
+  mainWin?.hide();
 });
 
 ipcMain.handle('folder:pick', async (e) => {
@@ -63,7 +84,10 @@ ipcMain.handle('folder:pick', async (e) => {
 
 // Cursor do Control: janela transparente por cima de tudo, mouse com nome
 let controlWin = null;
+let controlHideTimer = null;
 ipcMain.on('control:cursor', (e, pos) => {
+  clearTimeout(controlHideTimer);
+  controlHideTimer = setTimeout(() => controlWin?.hide(), 4000);
   if (!controlWin) {
     const { width, height } = screen.getPrimaryDisplay().bounds;
     controlWin = new BrowserWindow({
@@ -136,12 +160,13 @@ ipcMain.on('control:mic', (e, on) => {
         @keyframes w{0%,100%{transform:scaleY(.45);opacity:.55}50%{transform:scaleY(1);opacity:1}}
       </style>
       <script>
-        const t0=Date.now();
-        setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);
+        window.__t0=Date.now();
+        setInterval(()=>{const s=Math.floor((Date.now()-window.__t0)/1000);
           document.getElementById('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');},500);
         document.getElementById('mic').onclick=()=>window.secrethub.micOff();
       <\/script></body>`));
   }
+  micWin.webContents.executeJavaScript('window.__t0=Date.now()').catch(() => {});
   micWin.showInactive();
 });
 ipcMain.on('control:mic-off', (e) => {
@@ -384,4 +409,172 @@ app.whenReady().then(() => {
       });
     }
   } catch {}
+});
+
+ipcMain.handle('update:download', async (_e, url) => {
+  try {
+    if (!/^https:\/\/github\.com\/ssj4bgohan\/SecretHub-AI\/releases\/download\//.test(url || ''))
+      return { ok: false, error: 'link de atualização inválido' };
+    const fs = require('fs');
+    const path = require('path');
+    const { shell } = require('electron');
+    const dest = path.join(app.getPath('downloads'), 'SecretHubAI-' + Date.now() + '.exe');
+    const res = await fetch(url);
+    if (!res.ok) return { ok: false, error: 'download ' + res.status };
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 1000000) return { ok: false, error: 'arquivo incompleto' };
+    fs.writeFileSync(dest, buf);
+    // abre a versão nova só depois que esta sair, senão a trava de instância única fecha a nova
+    const { spawn } = require('child_process');
+    spawn('cmd.exe', ['/c', 'timeout /t 2 /nobreak >nul & start "" "' + dest + '"'],
+      { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    quitting = true;
+    setTimeout(() => { app.quit(); process.exit(0); }, 300);
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+
+ipcMain.handle('screen:capture', async () => {
+  const { desktopCapturer, screen } = require('electron');
+  const { width, height } = screen.getPrimaryDisplay().size;
+  const sources = await desktopCapturer.getSources({
+    types: ['screen'], thumbnailSize: { width: Math.min(width, 1600), height: Math.round(height * Math.min(width, 1600) / width) },
+  });
+  if (!sources.length) return null;
+  return sources[0].thumbnail.toPNG().toString('base64');
+});
+ipcMain.handle('mouse:click', async (_e, x, y) => {
+  const { screen } = require('electron');
+  const { width, height } = screen.getPrimaryDisplay().size;
+  const px = Math.round(x * width), py = Math.round(y * height);
+  const { exec } = require('child_process');
+  const ps = `Add-Type -AssemblyName System.Windows.Forms; ` +
+    `[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(${px},${py}); ` +
+    `Start-Sleep -Milliseconds 250; ` +
+    `Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; ` +
+    `[W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)`;
+  return new Promise((resolve) => {
+    exec(`powershell -NoProfile -Command "${ps}"`, (err) => resolve({ ok: !err }));
+  });
+});
+
+
+ipcMain.handle('input:action', async (_e, action) => {
+  const { exec } = require('child_process');
+  const { screen } = require('electron');
+  const { width, height } = screen.getPrimaryDisplay().size;
+  const esc = (s) => String(s || '').replace(/'/g, "''").replace(/[+^%~(){}]/g, '{$&}');
+  let ps = "Add-Type -AssemblyName System.Windows.Forms; ";
+  if (action.type === 'click' || action.type === 'doubleclick') {
+    const px = Math.round(action.x * width), py = Math.round(action.y * height);
+    ps += `[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(${px},${py}); Start-Sleep -Milliseconds 250; ` +
+      `Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; ` +
+      `[W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)` +
+      (action.type === 'doubleclick' ? `; Start-Sleep -Milliseconds 120; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)` : '');
+  } else if (action.type === 'type') {
+    ps += `[System.Windows.Forms.SendKeys]::SendWait('${esc(action.text)}')`;
+  } else if (action.type === 'key') {
+    const map = { ENTER:'{ENTER}', TAB:'{TAB}', ESC:'{ESC}', BACKSPACE:'{BACKSPACE}', DELETE:'{DELETE}',
+      UP:'{UP}', DOWN:'{DOWN}', LEFT:'{LEFT}', RIGHT:'{RIGHT}', 'CTRL+C':'^c', 'CTRL+V':'^v',
+      'CTRL+A':'^a', 'CTRL+S':'^s', 'ALT+TAB':'%{TAB}', WIN:'^{ESC}' };
+    ps += `[System.Windows.Forms.SendKeys]::SendWait('${map[action.key] || '{ENTER}'}')`;
+  } else if (action.type === 'scroll') {
+    const d = action.dir === 'up' ? 600 : -600;
+    ps += `Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; [W.M]::mouse_event(2048,0,0,${d},0)`;
+  } else return { ok: false };
+  return new Promise((resolve) => {
+    exec(`powershell -NoProfile -Command "${ps.replace(/"/g, '\"')}"`, (err) => resolve({ ok: !err }));
+  });
+});
+
+// ===== Cliente MCP real (Roblox Studio via stdio) =====
+let mcpProc = null, mcpId = 0;
+const mcpPending = new Map();
+function mcpSend(method, params) {
+  return new Promise((resolve, reject) => {
+    if (!mcpProc) return reject(new Error('MCP não conectado'));
+    const id = ++mcpId;
+    mcpPending.set(id, { resolve, reject });
+    mcpProc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    setTimeout(() => { if (mcpPending.delete(id)) reject(new Error('MCP timeout')); }, 60000);
+  });
+}
+ipcMain.handle('mcp:connect', async () => {
+  try {
+    if (mcpProc) return { ok: true };
+    const { spawn } = require('child_process');
+    const bat = require('path').join(process.env.LOCALAPPDATA || '', 'Roblox', 'mcp.bat');
+    mcpProc = spawn('cmd.exe', ['/c', bat], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let buf = '';
+    mcpProc.stdout.on('data', (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line) continue;
+        try {
+          const msg = JSON.parse(line);
+          const p = mcpPending.get(msg.id);
+          if (p) { mcpPending.delete(msg.id); msg.error ? p.reject(new Error(msg.error.message)) : p.resolve(msg.result); }
+        } catch {}
+      }
+    });
+    mcpProc.on('exit', () => { mcpProc = null; });
+    await mcpSend('initialize', { protocolVersion: '2024-11-05', capabilities: {},
+      clientInfo: { name: 'SecretHubAI', version: '0.2.4' } });
+    mcpProc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+    return { ok: true };
+  } catch (e) { mcpProc = null; return { ok: false, error: e.message }; }
+});
+ipcMain.handle('mcp:call', async (_e, tool, args) => {
+  try {
+    const result = await mcpSend('tools/call', { name: tool, arguments: args || {} });
+    const text = (result?.content || []).map((c) => c.text || '').join('\n');
+    return { ok: !result?.isError, text, raw: result };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('folder:write', async (_e, dir, rel, content) => {
+  try {
+    const fs = require('fs'); const path = require('path');
+    const dest = path.resolve(dir, rel);
+    if (!dest.startsWith(path.resolve(dir) + path.sep)) return { ok: false, error: 'caminho fora da pasta' };
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content, 'utf8');
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+
+ipcMain.handle('open:url', async (_e, url) => {
+  const { shell } = require('electron');
+  if (!/^https:\/\//.test(url || '')) return { ok: false };
+  await shell.openExternal(url);
+  return { ok: true };
+});
+
+ipcMain.handle('blender:exec', async (_e, code) => {
+  return new Promise((resolve) => {
+    const net = require('net');
+    const sock = net.connect(9876, '127.0.0.1');
+    let buf = '';
+    const done = (r) => { try { sock.destroy(); } catch {} resolve(r); };
+    sock.setTimeout(30000, () => done({ ok: false, error: 'Blender não respondeu' }));
+    sock.on('error', (e) => done({ ok: false, error: e.message }));
+    sock.on('connect', () => sock.write(JSON.stringify(
+      { type: 'execute_code', params: { code } })));
+    sock.on('data', (d) => { buf += d.toString();
+      try { const r = JSON.parse(buf); done({ ok: r.status === 'success', text: JSON.stringify(r) }); } catch {} });
+  });
+});
+ipcMain.handle('open:app', async (_e, name) => {
+  const { exec } = require('child_process');
+  const apps = {
+    discord: 'start "" "%LOCALAPPDATA%\\Discord\\Update.exe" --processStart Discord.exe',
+    spotify: 'start spotify:', chrome: 'start chrome', roblox: 'start roblox:',
+    studio: 'start "" "%LOCALAPPDATA%\\Roblox\\Versions\\RobloxStudioLauncherBeta.exe"',
+    blender: 'start blender', vscode: 'start code', explorador: 'start explorer',
+    bloco: 'start notepad', calculadora: 'start calc',
+  };
+  const cmd = apps[name] || ('start "" "' + String(name).replace(/"/g, '') + '"');
+  return new Promise((resolve) => exec(cmd, { shell: 'cmd.exe' },
+    (err) => resolve({ ok: !err, error: err?.message })));
 });
