@@ -48,3 +48,5 @@ A IA pode **interagir com o computador do usuário**: visualizar a tela (screens
 ## Estado atual
 
 Esqueleto inicial do app Electron (janela + interface base). As funcionalidades acima ainda serão implementadas por fases: pastas → MCP → SecretHub Code → SecretHub Control.
+- Interface estilo Claude: sidebar só com Criar e Procurar, "Conversas e tarefas" e usuário embaixo; modos Chat · Pastas · MCP · Git · Control na caixa de texto (placeholder muda por modo).
+- 2026-12-16 ~01:48: corrigido no código-fonte (ainda NÃO rebuildado/entregue) — caixa de texto sobe pra logo abaixo da saudação na tela inicial, igual ao Claude, e desce pro rodapé depois da primeira mensagem; ícone de Procurar virou SVG; segunda mensagem na mesma conversa não duplica item no histórico. Preview conferido em `~/workspace/your_files/secrethub-ai-preview.png`. O zip entregue ao Gohan às 01:40 ainda é a versão anterior (caixa no rodapé). Rebuild portable falhou 3x no ambiente de fundo (arquivo .nsis.7z truncado, provável restrição de rede do preparo) — rebuildar na conversa principal e entregar como substituto único, mandando ignorar o zip anterior.
