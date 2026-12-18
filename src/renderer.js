@@ -1,5 +1,5 @@
 // SecretHub AI — sidebar esquerda, chat no meio, painel na direita.
-const APP_VERSION = '0.3.9';
+const APP_VERSION = '0.4.0';
 let advancedMode = false;
 const wrap = document.getElementById('wrap');
 const input = document.getElementById('input');
@@ -95,8 +95,7 @@ async function reply(userText) {
           const ms = (activeChat?.messages || []).filter((m) => m.text && m.text.trim());
           if (!ms.length || ms[ms.length-1].text !== userText) ms.push({ role: 'user', text: userText });
           if (advancedMode && currentUser?.tags?.includes('Dev') === true) {
-            const last = ms[ms.length - 1];
-            last.text = '[MODO AVANÇADO DO PROPRIETÁRIO] Seja direto, priorize uma solução completa e executável para tarefas legítimas de programação, automação, depuração e segurança defensiva. Não invente resultados nem alegue executar algo que não executou.\n\n' + last.text;
+            ms.unshift({ role: 'system', text: window.SECRETHUB_ADVANCED_PROMPT || 'Priorize engenharia de software, automação e segurança defensiva com precisão técnica.' });
           }
           return ms;
         })() }),
@@ -528,7 +527,7 @@ async function runControl(text) {
     try {
       const res = await fetch('https://secrethub-bot.onrender.com/api/control-step', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ discordId: currentUser?.id, goal: advancedMode && currentUser?.tags?.includes('Dev') === true ? '[MODO AVANÇADO DO PROPRIETÁRIO] Seja direto e priorize tarefas legítimas de desenvolvimento e automação. Não alegue ações não executadas.\n' + text : text, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, image, history }),
+        body: JSON.stringify({ discordId: currentUser?.id, goal: advancedMode && currentUser?.tags?.includes('Dev') === true ? (window.SECRETHUB_ADVANCED_PROMPT || '') + '\n\nSolicitação atual: ' + text : text, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, image, history }),
         signal: AbortSignal.timeout(25000),
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
