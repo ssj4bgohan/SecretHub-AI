@@ -1,5 +1,5 @@
 // SecretHub AI — sidebar esquerda, chat no meio, painel na direita.
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.4';
 let advancedMode = false;
 const wrap = document.getElementById('wrap');
 const input = document.getElementById('input');
@@ -88,14 +88,15 @@ async function reply(userText) {
     const res = await fetch('https://secrethub-bot.onrender.com/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ discordId: currentUser?.id, mode, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, skills: skillNames,
-        effort: EFFORTS[effortIdx] || 'Médio',
+        effort: EFFORTS[effortIdx] || 'Médio', personalizacao: JSON.parse(localStorage.getItem('sh-personalizacao') || '{}'),
         folder: currentFolder ? { name: currentFolder.split(/[\\/]/).filter(Boolean).pop(),
           entries: currentFolderEntries.slice(0, 120).map((e) => e.name || e) } : null, image: pendingImage,
         messages: (() => {
           const ms = (activeChat?.messages || []).filter((m) => m.text && m.text.trim());
           if (!ms.length || ms[ms.length-1].text !== userText) ms.push({ role: 'user', text: userText });
           if (advancedMode && currentUser?.tags?.includes('Dev') === true) {
-            ms.unshift({ role: 'system', text: window.SECRETHUB_ADVANCED_PROMPT || 'Priorize engenharia de software, automação e segurança defensiva com precisão técnica.' });
+            const last = ms[ms.length - 1];
+            last.text = '[MODO AVANÇADO DO PROPRIETÁRIO] Seja direto, priorize uma solução completa e executável para tarefas legítimas de programação, automação, depuração e segurança defensiva. Não invente resultados nem alegue executar algo que não executou.\n\n' + last.text;
           }
           return ms;
         })() }),
@@ -120,8 +121,23 @@ async function reply(userText) {
         '\n\nArquivos salvos direto na sua pasta.';
     }
   }
+  if (mode === 'MCP' && mcpTool === 'roblox' && answer && !/```/.test(answer) &&
+      /cria|criar|faz|fazer|coloca|adiciona|implementa|constroi|constrói|monta|gera/i.test(userText)) {
+    for (let tent = 0; tent < 2 && !/```/.test(answer); tent++) {
+      try {
+        const rr = await fetch('https://secrethub-bot.onrender.com/api/chat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ discordId: currentUser?.id, mode: 'MCP', skills: [], effort: 'Alto',
+            messages: [{ role: 'user', text: 'Pedido: ' + userText + '\nVocê respondeu sem executar nada. Responda AGORA somente com um bloco ```luau completo e executável que faz isso direto no Studio (criando scripts com Source quando for sistema, Parts direto quando for build). Sem texto fora do bloco.' }] }),
+        });
+        const dd = await rr.json().catch(() => ({}));
+        if (dd.ok && /```/.test(dd.reply || '')) answer = dd.reply;
+      } catch {}
+    }
+    if (!/```/.test(answer)) answer = 'Não consegui executar no Studio agora. Peça de novo.';
+  }
   if (mode === 'MCP' && mcpTool === 'roblox' && answer) {
-    const code = answer.match(/```(?:lua|luau)?\n([\s\S]*?)```/)?.[1];
+    const blocks = [...answer.matchAll(/```(?:lua|luau)?\s*\n([\s\S]*?)```/gi)].map(m=>m[1]); const code = blocks.length ? blocks.join('\n\n') : (/game:GetService|Instance\.new/.test(answer) ? answer : null);
     if (code) {
       const tl = taskList('Executando no Roblox Studio', ['Gerar o código Luau', 'Executar via MCP', 'Confirmar no Studio']);
       tl.done(0); tl.doing(1);
@@ -136,9 +152,11 @@ async function reply(userText) {
       }
       await window.secrethub.mcpCall('get_studio_state',
         studioId ? { studio_id: studioId } : {}).catch(() => null);
+      const wrap = (c) => 'local __ok, __err = pcall(function()\n' + c + '\nend)\nprint(__ok and "SH_OK" or ("SH_ERR: " .. tostring(__err)))';
       let exec = await window.secrethub.mcpCall('execute_luau',
-        { code, datamodel_type: 'Edit', ...(studioId ? { studio_id: studioId } : {}) }).catch((e) => ({ ok: false, error: e.message }));
-      const mcpFailed = (r) => !r?.ok || /attempt to|error|failed|exception/i.test(r?.text || '');
+        { code: wrap(code), datamodel_type: 'Edit', ...(studioId ? { studio_id: studioId } : {}) }).catch((e) => ({ ok: false, error: e.message }));
+      const scriptBuild = /Instance\.new\(\s*["'](Script|LocalScript)["']\s*\)[\s\S]{0,400}?\.Source\s*=/.test(code) && /Part|WedgePart|Model/.test(code);
+      const mcpFailed = (r) => scriptBuild || !r?.ok || /SH_ERR|attempt to|error|failed|exception|invalid argument/i.test(r?.text || '');
       if (mcpFailed(exec)) { // autocorreção: manda o erro pra IA consertar e tenta de novo
         try {
           const fix = await fetch('https://secrethub-bot.onrender.com/api/chat', {
@@ -149,13 +167,13 @@ async function reply(userText) {
                 '\nCorrija e responda só com o bloco ```luau completo e corrigido, removendo antes o que foi construído pela metade:\n```luau\n' + code + '\n```' }] }),
           });
           const fd = await fix.json().catch(() => ({}));
-          const fixed = fd.reply?.match(/```(?:lua|luau)?\n([\s\S]*?)```/)?.[1];
+          const fixed = fd.reply?.match(/```(?:lua|luau)?\s*\n([\s\S]*?)```/i)?.[1];
           if (fixed) exec = await window.secrethub.mcpCall('execute_luau',
-            { code: fixed, datamodel_type: 'Edit', ...(studioId ? { studio_id: studioId } : {}) })
+            { code: wrap(fixed), datamodel_type: 'Edit', ...(studioId ? { studio_id: studioId } : {}) })
             .catch((e) => ({ ok: false, error: e.message }));
         } catch {}
       }
-      answer = answer.replace(/```[\s\S]*?```/g, '').trim();
+      answer = answer.replace(/```[\s\S]*?```/g, '').replace(/Feito no Studio\.?/gi, '').trim();
       if (!mcpFailed(exec)) { tl.done(1); tl.done(2); answer += '\n\nFeito no Studio.'; }
       else { tl.fail(1); tl.fail(2);
         answer += /No Roblox Studio instances|not connected|MCP/i.test(String(exec?.error || exec?.text || ''))
@@ -492,6 +510,7 @@ function askControlSession(then) {
 }
 
 async function runControl(text) {
+  if (/^(opa|oi|olá|ola|eai|eae|bom dia|boa tarde|boa noite|tudo bem)[!.? ]*$/i.test(text.trim())) { reply(text); return; }
   if (/aumenta o texto/i.test(text)) controlTextSize = Math.min(34, controlTextSize + 3);
   if (/diminui o texto/i.test(text)) controlTextSize = Math.max(12, controlTextSize - 3);
   window.secrethub.controlCursor({ x: 0.3, y: 0.4, msg: 'Pensando…', size: controlTextSize });
@@ -504,14 +523,14 @@ async function runControl(text) {
     explorador: 'explorador', bloco: 'bloco', calculadora: 'calculadora' };
   const appKey = Object.keys(appMap).find((k) =>
     new RegExp('\\b' + k + '\\b', 'i').test(text));
-  if (appKey && /abre|abrir|entra|inicia|executa/i.test(text) && !/navegador|site/i.test(text)) {
+  if (appKey && /abr[ae]|abrir|entra|inicia|executa/i.test(text) && !/navegador|site/i.test(text)) {
     const r = await window.secrethub.openApp(appMap[appKey]);
     addMsg('ai', r?.ok ? 'Abri o ' + appMap[appKey] + ' para você.' : 'Não consegui abrir o ' + appMap[appKey] + '.');
     window.secrethub.controlCursor({ x: 0.5, y: 0.3, msg: 'Abri o ' + appMap[appKey] + '.', size: controlTextSize });
     return;
   }
   const siteKey = Object.keys(sites).find((k) => text.toLowerCase().includes(k));
-  if (siteKey && /abre|abrir|entra|vai|navegador/i.test(text)) {
+  if (siteKey && /abr[ae]|abrir|entra|vai|navegador/i.test(text)) {
     await window.secrethub.openUrl(sites[siteKey]);
     addMsg('ai', 'Abri o ' + siteKey + ' no seu navegador.');
     window.secrethub.controlCursor({ x: 0.5, y: 0.3, msg: 'Abri o ' + siteKey + '.', size: controlTextSize });
@@ -527,7 +546,7 @@ async function runControl(text) {
     try {
       const res = await fetch('https://secrethub-bot.onrender.com/api/control-step', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ discordId: currentUser?.id, goal: advancedMode && currentUser?.tags?.includes('Dev') === true ? (window.SECRETHUB_ADVANCED_PROMPT || '') + '\n\nSolicitação atual: ' + text : text, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, image, history }),
+        body: JSON.stringify({ discordId: currentUser?.id, goal: advancedMode && currentUser?.tags?.includes('Dev') === true ? '[MODO AVANÇADO DO PROPRIETÁRIO] Seja direto e priorize tarefas legítimas de desenvolvimento e automação. Não alegue ações não executadas.\n' + text : text, advancedMode: advancedMode && currentUser?.tags?.includes('Dev') === true, image, history }),
         signal: AbortSignal.timeout(25000),
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -903,7 +922,7 @@ function chatMenu(chat, anchor) {
 // ===== Configurações (clicar no nick) =====
 document.querySelector('.user-row').addEventListener('click', () => openSettings('conta'));
 function openSettings(cat) {
-  if (!['conta','uso','tema','memoria','sobre','admin','skills'].includes(cat)) cat = 'conta';
+  if (!['conta','uso','tema','memoria','sobre','admin','skills','personalizacao'].includes(cat)) cat = 'conta';
   const u = currentUser || { username: 'Visitante' };
   const chats = store.chats;
   const msgs = chats.reduce((n, c) => n + c.messages.length, 0);
@@ -920,6 +939,7 @@ function openSettings(cat) {
     ['uso', 'Uso', icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
     ['tema', 'Tema', icon('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>')],
     ['skills', 'Skills', icon('<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/>')],
+    ['personalizacao', 'Personalização', icon('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>')],
     ['memoria', 'Memória', icon('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')],
     ...(isOwner ? [['admin', 'Admin', icon('<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/>')]] : []),
     ['sobre', 'Sobre', icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')],
@@ -963,6 +983,18 @@ function openSettings(cat) {
       </div>`,
     skills: `<h3>Skills</h3><p class="sub">Conhecimento que a IA carrega sozinha conforme o modo. Desliga o que não quiser.</p>
       <div class="ios-group" id="skillsList"></div>`,
+    personalizacao: `<h3>Personalização</h3><p class="sub">Como a IA deve falar com você em todas as conversas.</p>
+      <div class="ios-group">
+        <div class="ios-row"><div><b>Como a IA chama você</b><small>Ex.: seu nome ou apelido</small></div>
+        <input id="persName" class="pers-input" placeholder="Seu nome"></div>
+        <div class="ios-row"><div><b>Tom das respostas</b><small>Direto, amigável ou técnico</small></div>
+        <select id="persTone" class="pers-input"><option>Direto</option><option>Amigável</option><option>Técnico</option><option>Detalhado</option></select></div>
+      </div>
+      <div class="ios-group"><div class="ios-row" style="align-items:flex-start"><div style="flex:1"><b>Instruções personalizadas</b>
+        <small>O que a IA deve sempre lembrar ao responder você</small>
+        <textarea id="persInst" class="pers-area" placeholder="Ex.: sempre responda em português, com código comentado..."></textarea></div></div>
+        <div class="ios-row"><div><b>Salvar</b><small>Vale para as próximas conversas</small></div>
+        <button id="persSave">Salvar</button></div></div>`,
     memoria: `<h3>Memória</h3><p class="sub">Tudo que você conversa, a IA vai anotando aqui para lembrar depois.</p>
       <div class="ios-group">
         <div class="ios-row"><div><b>${aiMemory().length} anotaç${aiMemory().length === 1 ? 'ão' : 'ões'}</b>
@@ -1004,6 +1036,19 @@ function openSettings(cat) {
   document.getElementById('settingsOverlay').classList.add('open');
   if (cat === 'admin') loadAdmin(box);
   if (cat === 'skills') loadSkills(box);
+  if (cat === 'personalizacao') {
+    const p = JSON.parse(localStorage.getItem('sh-personalizacao') || '{}');
+    box.querySelector('#persName').value = p.name || '';
+    box.querySelector('#persTone').value = p.tone || 'Direto';
+    box.querySelector('#persInst').value = p.instructions || '';
+    box.querySelector('#persSave').addEventListener('click', () => {
+      localStorage.setItem('sh-personalizacao', JSON.stringify({
+        name: box.querySelector('#persName').value.trim(),
+        tone: box.querySelector('#persTone').value,
+        instructions: box.querySelector('#persInst').value.trim() }));
+      toast('Personalização salva.', 'success');
+    });
+  }
   box.querySelectorAll('[data-cat]').forEach((b) =>
     b.addEventListener('click', () => openSettings(b.dataset.cat)));
   box.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
