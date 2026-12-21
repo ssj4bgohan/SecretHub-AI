@@ -674,10 +674,10 @@
   <aside class="left">
     <div class="nav-item on" id="newChat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Criar</div>
     <div class="nav-item" id="searchNav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg> Procurar</div>
-    <div class="mode-row" id="modeRow"><span class="mode-thumb"></span>
-    <div class="mode-item on" data-mode="Chat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</div>
+    <div class="mode-row" id="modeRow" hidden><span class="mode-thumb"></span>
+    <div class="mode-item" data-mode="Chat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</div>
     <div class="mode-item" data-mode="Pastas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> Pastas</div>
-    <div class="mode-item" data-mode="MCP"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg> MCP</div>
+    <div class="mode-item on" data-mode="MCP"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg> MCP</div>
     <div class="mode-item" data-mode="Git"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="8" r="3"/><path d="M6 9v6M18 11c0 5-6 3-9 5"/></svg> Git</div>
     <div class="mode-item" data-mode="Control"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Control</div>
     </div>
@@ -754,5 +754,5 @@
     <p>Estamos fazendo melhorias no SecretHub AI.<br>Volte em breve.</p>
   </div></div>
   <script src="renderer.js"></script>
-</body>
+<div id="studioLock" style="position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(10,10,10,.72);backdrop-filter:blur(14px)"><div style="text-align:center;max-width:380px;padding:28px"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h2 style="color:#fff;margin:14px 0 8px">Conectando ao Roblox Studio</h2><p style="color:#b9b9b4;line-height:1.5">Abra o Roblox Studio e ative o MCP em Assistant → … → Manage MCP Servers → Enable Studio as MCP server. O chat libera sozinho quando conectar.</p><p id="studioLockStatus" style="color:#fff;font-weight:600">Procurando o Studio…</p></div></div></body>
 </html>

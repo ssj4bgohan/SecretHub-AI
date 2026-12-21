@@ -1,6 +1,6 @@
 {
   "name": "secrethub-ai",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "SecretHub AI \u2014 aplicativo de IA para desenvolvedores",
   "main": "src/main.js",
   "author": "SecretHub",

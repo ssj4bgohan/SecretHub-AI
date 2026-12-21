@@ -1,5 +1,5 @@
 // SecretHub AI — sidebar esquerda, chat no meio, painel na direita.
-const APP_VERSION = '0.4.4';
+const APP_VERSION = '0.5.0';
 let advancedMode = false;
 const wrap = document.getElementById('wrap');
 const input = document.getElementById('input');
@@ -272,7 +272,7 @@ advancedModeBtn?.addEventListener('click', () => {
 const placeholders = {
   Chat: 'Como posso ajudar você hoje?',
   Pastas: 'O que a IA deve fazer na sua pasta?',
-  MCP: 'Qual ferramenta MCP devo usar?',
+  MCP: 'O que devo criar no seu Studio? Mesh, animação, script, build…',
   Git: 'O que devo fazer no seu repositório?',
   Control: 'O que devo fazer no seu computador?',
 };
@@ -1516,3 +1516,29 @@ function renderMarkdown(text) {
   wrap.innerHTML = html;
   return wrap;
 }
+
+// ===== Mega Update: só Studio, chat com cadeado até o MCP conectar =====
+let studioConnected = false;
+async function studioLockLoop() {
+  const lock = document.getElementById('studioLock');
+  const status = document.getElementById('studioLockStatus');
+  const check = async () => {
+    const r = await window.secrethub.mcpCheck('roblox').catch(() => null);
+    if (!r?.connected) {
+      studioConnected = false; mcpTool = null;
+      if (lock) lock.style.display = 'flex';
+      if (status) status.textContent = 'Procurando o Studio…';
+      return;
+    }
+    if (status) status.textContent = 'Studio aberto. Conectando ao MCP…';
+    const c = await window.secrethub.mcpConnect().catch(() => null);
+    if (c?.ok) {
+      studioConnected = true; mcpTool = 'roblox';
+      if (lock) lock.style.display = 'none';
+      const chip = document.getElementById('folderChip');
+      chip.innerHTML = '<span>Roblox Studio conectado</span>'; chip.hidden = false;
+    } else if (status) status.textContent = 'Ative o MCP: Assistant → … → Manage MCP Servers.';
+  };
+  check(); setInterval(check, 3000);
+}
+studioLockLoop();
