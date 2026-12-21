@@ -278,11 +278,14 @@ ipcMain.handle('auth:check', async () => {
 });
 ipcMain.handle('mcp:check', async (_e, tool) => {
   const { exec } = require('child_process');
-  const proc = tool === 'blender' ? 'blender.exe' : 'RobloxStudioBeta.exe';
   const running = await new Promise((resolve) => {
     if (process.platform !== 'win32') return resolve(false);
-    exec('tasklist /FI "IMAGENAME eq ' + proc + '"', (err, stdout) =>
-      resolve(!err && stdout.toLowerCase().includes(proc.toLowerCase())));
+    exec('tasklist', (err, stdout) => {
+      if (err) return resolve(false);
+      const out = stdout.toLowerCase();
+      resolve(tool === 'blender' ? out.includes('blender.exe')
+        : out.includes('robloxstudio'));
+    });
   });
   // tenta a porta MCP conhecida (Blender addon 9876)
   let portOpen = false;

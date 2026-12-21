@@ -193,6 +193,8 @@ async function reply(userText) {
         answer += '\n\nNão consegui executar no Blender. Ative o addon MCP do Blender (porta 9876).'; }
     }
   }
+  const animMatch = answer.match(/```animjson\s*([\s\S]*?)```/);
+  if (animMatch) answer = answer.replace(animMatch[0], '').trim();
   const secs = ((Date.now() - t0) / 1000).toFixed(1).replace('.', ',');
   const orbError = /^Não consegui/.test(answer);
   typing.innerHTML = '<div class="thought"><canvas class="thinking-orb" width="28" height="28"></canvas>Pensou por ' + secs + 's</div>';
@@ -230,6 +232,7 @@ async function reply(userText) {
     }
     saveChat();
   }
+  if (animMatch) { try { showAnimPreview(JSON.parse(animMatch[1])); } catch { toast('Não consegui gerar a prévia da animação.', 'error'); } }
   document.getElementById('messages').scrollTop = 1e9;
 }
 
@@ -1542,3 +1545,106 @@ async function studioLockLoop() {
   check(); setInterval(check, 3000);
 }
 studioLockLoop();
+
+// ===== Prévia de animação R6/R15 + GIF =====
+function showAnimPreview(anim) {
+  const el = addCard('<div class="q-card"><h4></h4><canvas width="320" height="240" style="width:100%;border-radius:12px;background:#171717"></canvas>' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="q-opt" data-rig="R6">Ver em R6</button>' +
+    '<button class="q-opt" data-rig="R15">Ver em R15</button><button class="q-opt" data-gif="1">Baixar GIF</button></div></div>');
+  el.querySelector('h4').textContent = anim.name || 'Animação';
+  const cv = el.querySelector('canvas'); const ctx = cv.getContext('2d');
+  let rig = 'R15';
+  const jointsAt = (time) => {
+    const kf = anim.keyframes || []; if (!kf.length) return {};
+    const dur = anim.duration || 1; let tt = anim.loop === false ? Math.min(time, dur) : time % dur;
+    let a = kf[0], b = kf[kf.length - 1];
+    for (let i = 0; i < kf.length - 1; i++) if (tt >= kf[i].t && tt <= kf[i + 1].t) { a = kf[i]; b = kf[i + 1]; break; }
+    const f = b.t > a.t ? (tt - a.t) / (b.t - a.t) : 0; const out = {};
+    for (const k of ['torso','head','armL','armR','legL','legR'])
+      out[k] = (a.joints?.[k] || 0) + ((b.joints?.[k] || 0) - (a.joints?.[k] || 0)) * f;
+    return out;
+  };
+  const limb = (x, y, len, deg, w, color) => {
+    const a = deg * Math.PI / 180, x2 = x + Math.sin(a) * len, y2 = y + Math.cos(a) * len;
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke(); return [x2, y2];
+  };
+  const draw = (time) => {
+    const j = jointsAt(time); ctx.clearRect(0, 0, 320, 240);
+    ctx.fillStyle = '#222'; ctx.fillRect(0, 205, 320, 35);
+    const cx = 160, hipY = 140, shY = 92, seg = rig === 'R15' ? 2 : 1;
+    const torsoA = (j.torso || 0) * Math.PI / 180;
+    const shX = cx + Math.sin(torsoA) * 48, shYy = hipY - Math.cos(torsoA) * 48;
+    limb(cx, hipY, 48, 180 + (j.torso || 0), 26, '#3a6ea5');
+    ctx.fillStyle = '#f5cd30'; ctx.beginPath();
+    ctx.arc(shX + Math.sin((j.head || 0) * Math.PI / 180) * 18, shYy - 22, 17, 0, 7); ctx.fill();
+    for (const [deg, dx] of [[j.armL, -20], [j.armR, 20]]) {
+      let [x, y] = limb(shX + dx, shYy + 4, 34 / seg + 10, deg || 0, 13, '#f5cd30');
+      if (seg === 2) limb(x, y, 26, (deg || 0) * 1.15, 11, '#f5cd30');
+    }
+    for (const [deg, dx] of [[j.legL, -11], [j.legR, 11]]) {
+      let [x, y] = limb(cx + dx, hipY, 36 / seg + 12, deg || 0, 15, '#4b974b');
+      if (seg === 2) limb(x, y, 28, (deg || 0) * 0.9, 13, '#4b974b');
+    }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText(rig, 12, 22);
+  };
+  const t0 = performance.now();
+  const tick = () => { if (!document.body.contains(cv)) return; draw((performance.now() - t0) / 1000); requestAnimationFrame(tick); };
+  tick();
+  el.querySelectorAll('[data-rig]').forEach((b) => b.addEventListener('click', () => {
+    rig = b.dataset.rig;
+    el.querySelectorAll('[data-rig]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  el.querySelector('[data-rig="R15"]').classList.add('on');
+  el.querySelector('[data-gif]').addEventListener('click', async () => {
+    toast('Gerando GIF…', 'success');
+    const frames = []; const dur = anim.duration || 1;
+    for (let i = 0; i < 24; i++) { draw(i / 24 * dur); frames.push(ctx.getImageData(0, 0, 320, 240)); }
+    const blob = encodeGif(frames, 320, 240, Math.round(dur * 100 / 24));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (anim.name || 'animacao') + '-' + rig + '.gif'; a.click();
+  });
+}
+// Encoder GIF mínimo (paleta fixa 3-3-2 + LZW)
+function encodeGif(frames, w, h, delayCs) {
+  const bytes = [];
+  const push = (...b) => bytes.push(...b);
+  const str = (s) => { for (const c of s) bytes.push(c.charCodeAt(0)); };
+  str('GIF89a'); push(w & 255, w >> 8, h & 255, h >> 8, 0xF7, 0, 0);
+  for (let i = 0; i < 256; i++) push((i >> 5) * 36, ((i >> 2) & 7) * 36, (i & 3) * 85);
+  push(0x21, 0xFF, 11); str('NETSCAPE2.0'); push(3, 1, 0, 0, 0);
+  for (const fr of frames) {
+    push(0x21, 0xF9, 4, 0, delayCs & 255, delayCs >> 8, 0, 0);
+    push(0x2C, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0, 8);
+    const px = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const r = fr.data[i * 4], g = fr.data[i * 4 + 1], b = fr.data[i * 4 + 2];
+      px[i] = ((r >> 5) << 5) | ((g >> 5) << 2) | (b >> 6);
+    }
+    // LZW
+    let dict = new Map(), next = 258, codeSize = 9;
+    const reset = () => { dict = new Map(); for (let i = 0; i < 256; i++) dict.set(String(i), i); next = 258; codeSize = 9; };
+    reset();
+    let bitBuf = 0, bitLen = 0; const out = [];
+    const emit = (code) => { bitBuf |= code << bitLen; bitLen += codeSize;
+      while (bitLen >= 8) { out.push(bitBuf & 255); bitBuf >>= 8; bitLen -= 8; } };
+    emit(256);
+    let cur = String(px[0]);
+    for (let i = 1; i < px.length; i++) {
+      const k = px[i], joined = cur + ',' + k;
+      if (dict.has(joined)) cur = joined;
+      else {
+        emit(dict.get(cur));
+        if (next < 4096) { dict.set(joined, next++); if (next - 1 >= (1 << codeSize) && codeSize < 12) codeSize++; }
+        else { emit(256); reset(); }
+        cur = String(k);
+      }
+    }
+    emit(dict.get(cur)); emit(257);
+    if (bitLen > 0) out.push(bitBuf & 255);
+    for (let i = 0; i < out.length; i += 255) { const chunk = out.slice(i, i + 255); push(chunk.length, ...chunk); }
+    push(0);
+  }
+  push(0x3B);
+  return new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
+}
